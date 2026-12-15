@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612151629"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612151643"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -395,6 +395,7 @@ button.sm{padding:3px 10px;font-size:12px}
 .gq{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .gperson{background:#181818;border-radius:10px;padding:10px 12px;margin:8px 0}.gph{margin-bottom:2px}
 .gperson .gkind{padding:6px 0}
+.hdhelp{margin-top:12px}.hdhelp summary{cursor:pointer;padding:6px 0}.hdhelp code{white-space:nowrap}
 .gmem{background:#181818;border-radius:10px;padding:10px 12px;margin:8px 0}.gmem .gmrm{margin-top:8px}
 .gimg{max-width:100%;max-height:70vh;display:block;margin:8px auto;border-radius:8px}
 @media (max-width:700px){
@@ -439,7 +440,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-b</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-c</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -858,8 +859,11 @@ b = document.createElement('div'); b.id = 'busy';
 b.innerHTML = '<div class="lbox" style="text-align:center"><div class="spin"></div><h3>Đang mở dữ liệu…</h3><p class="mut">Google Sheet đang gửi dữ liệu, thường mất vài giây. Đừng tải lại trang.</p></div>';
 document.body.appendChild(b);
 }
+b.querySelector('h3').textContent = typeof on === 'string' ? on : 'Đang mở dữ liệu…';
+b.querySelector('p').hidden = typeof on === 'string';
 b.hidden = !on;
 }
+const hideBusy = () => showBusy(false);
 function showLoadError(e) {
 $('#welcome').innerHTML = `<div class="welcome card"><h3>Không tải được dữ liệu</h3><p>${esc(e.message || e)}</p><p class="mut">Kiểm tra mạng rồi bấm thử lại.</p><div class="btns"><button class="pri" onclick="location.reload()">Thử lại</button></div></div>`;
 showTab('welcome');
@@ -2233,7 +2237,7 @@ const show = G.list.filter(g => G.filter === 'all' || (G.filter === 'di' ? g.sta
 const F = (k, t) => `<button class="gf ${G.filter === k ? 'on' : ''}" data-gf="${k}">${t} <i>${cnt[k]}</i></button>`;
 box.innerHTML = `<div class="ghead">
 <h3>👥 Hồ sơ khách <span class="mut">${esc(S.house)}</span></h3>
-<button class="pri need-khach_sua" onclick="openGuestForm()">+ Thêm khách</button>
+<span class="gq">${can('caidat') || can('khach_sua') ? '<button onclick="openHopDongMau()">📄 Hợp đồng mẫu</button>' : ''}<button class="pri need-khach_sua" onclick="openGuestForm()">+ Thêm khách</button></span>
 </div>
 <div class="gfil">${F('o', 'Đang ở')}${F('sap', '⏰ Sắp hết hạn')}${F('di', 'Đã trả phòng')}${F('all', 'Tất cả')}
 <input id="gq" placeholder="🔍 Tìm phòng, tên, SĐT, số giấy tờ" value="${esc(G.q)}"></div>
@@ -2266,6 +2270,8 @@ modal(`<h3>👤 ${esc(g.name)} <span class="tagk">${esc(g.room)}</span></h3>
 <div><span class="mut">Quốc tịch</span><b>${esc(g.nation) || '—'}</b></div>
 <div><span class="mut">Ngày sinh</span><b>${g.dob ? viD(g.dob) : '—'}</b></div>
 ${g.address ? `<div class="gwide"><span class="mut">Địa chỉ thường trú</span>${esc(g.address)}</div>` : ''}
+${g.rent ? `<div><span class="mut">Giá thuê / tháng</span><b>${fmt(g.rent)}</b></div>` : ''}
+${g.deposit ? `<div><span class="mut">Tiền cọc</span><b>${fmt(g.deposit)}</b></div>` : ''}
 ${g.note ? `<div class="gwide"><span class="mut">Ghi chú</span>${esc(g.note)}</div>` : ''}
 </div>
 ${edit && g.status !== 'di' ? '<div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="pri" id="gExt">⏩ Gia hạn</button><button id="gEdit">✏️ Sửa thông tin</button><button id="gOut">🚪 Trả phòng</button></div>' : ''}
@@ -2279,7 +2285,7 @@ ${fs.map(f => `<div class="gfile"><button class="lnk" data-view="${esc(f.id)}">$
 const mem = g.members || [];
 const people = [{id: '', name: g.name, rel: 'Người thuê chính'}].concat(mem.map(m => ({id: m.id, name: m.name, rel: m.relation || 'Người ở cùng',
 info: [m.dob ? 'Sinh ' + viD(m.dob) : '', m.doc ? 'Số giấy tờ ' + m.doc : '', m.nation, m.phone ? '📞 ' + m.phone : ''].filter(Boolean).join(' · ')})));
-return `<h4 class="gsec">Hợp đồng</h4>${kindBox(FKIND[0], '')}
+return `<h4 class="gsec">Hợp đồng</h4>${edit ? '<button class="pri" id="gMakeHD" style="margin:6px 0">📄 Tạo hợp đồng từ mẫu</button>' : ''}${kindBox(FKIND[0], '')}
 <h4 class="gsec">Giấy tờ từng người (${people.length} người)</h4>
 ${people.map(pp => `<div class="gperson"><div class="gph"><b>${esc(pp.name)}</b> <span class="tagk">${esc(pp.rel)}</span></div>
 ${pp.info ? `<div class="mut">${esc(pp.info)}</div>` : ''}
@@ -2291,6 +2297,7 @@ ${g.history.length ? `<h4 class="gsec">Lịch sử gia hạn</h4>${g.history.sli
 const on = (s, f) => { const x = b.querySelector(s); if (x) x.onclick = f; };
 on('#gExt', () => openExtend(g));
 on('#gEdit', () => openGuestForm(g));
+on('#gMakeHD', () => taoHopDong(g));
 on('#gOut', async () => { if (!confirm('Đánh dấu ' + g.room + ' ' + g.name + ' đã trả phòng?')) return; await gCall('khachTraPhong', {id: g.id}, 'Đã đánh dấu trả phòng'); });
 on('#gBack', async () => { await gCall('khachTraPhong', {id: g.id, undo: true}, 'Khách đang ở lại'); });
 on('#gDel', async () => {
@@ -2327,6 +2334,8 @@ modal(`<h3>${g.id ? '✏️ Sửa hồ sơ khách' : '+ Thêm khách'}</h3>
 <label>Quốc tịch<input id="gfNation" value="${esc(g.nation)}" placeholder="VD: Việt Nam, Hàn Quốc"></label>
 <label>Ngày sinh<input id="gfDob" type="date" value="${esc(g.dob)}"></label>
 <label class="gwide">Địa chỉ thường trú<input id="gfAddr" value="${esc(g.address)}"></label>
+<label>Giá thuê / tháng<input id="gfRent" inputmode="numeric" value="${g.rent ? fmt(g.rent) : ''}" placeholder="VD: 8.000.000"></label>
+<label>Tiền cọc<input id="gfDep" inputmode="numeric" value="${g.deposit ? fmt(g.deposit) : ''}"></label>
 <label>Ngày check in<input id="gfIn" type="date" value="${esc(g.checkin || (g.id ? '' : todayISO()))}"></label>
 <label>Ngày check out<input id="gfOut" type="date" value="${esc(g.checkout)}">
 <span class="gq">${[1, 3, 6, 12].map(n => `<button type="button" class="sm" data-add="${n}">+${n} tháng</button>`).join('')}</span></label>
@@ -2368,7 +2377,7 @@ if (members.some(m => !m.name && (m.doc || m.phone || m.relation))) return toast
 if (v('#gfIn') && v('#gfOut') && v('#gfOut') < v('#gfIn')) return toast('Ngày check out phải sau ngày check in');
 const btn = $('#gfSave'); btn.disabled = true; btn.textContent = 'Đang lưu…';
 try {
-const r = await call('khachLuu', {guest: {id: g.id || '', house: S.house, room: v('#gfRoom'), name: v('#gfName'), phone: v('#gfPhone'), doc: v('#gfDoc'), nation: v('#gfNation'), dob: v('#gfDob'), address: v('#gfAddr'), checkin: v('#gfIn'), checkout: v('#gfOut'), note: $('#gfNote').value, members: members.filter(m => m.name)}});
+const r = await call('khachLuu', {guest: {id: g.id || '', house: S.house, room: v('#gfRoom'), name: v('#gfName'), phone: v('#gfPhone'), doc: v('#gfDoc'), nation: v('#gfNation'), dob: v('#gfDob'), address: v('#gfAddr'), rent: v('#gfRent').replace(/[^0-9]/g, ''), deposit: v('#gfDep').replace(/[^0-9]/g, ''), checkin: v('#gfIn'), checkout: v('#gfOut'), note: $('#gfNote').value, members: members.filter(m => m.name)}});
 putGuest(r); openGuest(r.id); toast('Đã lưu hồ sơ khách');
 } catch (e) { btn.disabled = false; btn.textContent = 'Lưu'; toast(String(e.message || e)); }
 };
@@ -2389,6 +2398,173 @@ const to = $('#geTo').value; if (!to) return toast('Chọn ngày check out mới
 $('#geSave').disabled = true;
 await gCall('khachGiaHan', {id: g.id, to, note: $('#geNote').value.trim()}, 'Đã gia hạn tới ' + viD(to));
 };
+});
+}
+const HD_FIELDS = [
+['Tên nhà', 'Tên nhà trong app'], ['Số nhà', ''], ['Đường', ''], ['Phường', ''], ['Thành phố', ''], ['Địa chỉ nhà', 'Số nhà, đường, phường, thành phố'],
+['Phòng', ''], ['Tên khách', 'Người thuê chính'], ['Ngày sinh', ''], ['Số CCCD', 'Số CCCD / passport'], ['Quốc tịch', ''], ['Điện thoại', ''], ['Địa chỉ khách', 'Địa chỉ thường trú'],
+['Ngày check in', ''], ['Ngày check out', ''], ['Số tháng', 'Thời hạn thuê'],
+['Giá thuê', 'VD 8.000.000'], ['Giá thuê bằng chữ', 'VD Tám triệu đồng'], ['Tiền cọc', ''], ['Tiền cọc bằng chữ', ''],
+['Người ở cùng', 'Danh sách, mỗi người 1 dòng'], ['Tất cả người ở', 'Người thuê chính + người ở cùng, mỗi người 1 dòng'], ['Số người ở', ''],
+['Ngày làm hợp đồng', 'Hôm nay, dd/mm/yyyy'], ['Ngày', 'Ngày hôm nay'], ['Tháng', 'Tháng hiện tại'], ['Năm', 'Năm hiện tại']
+];
+const HD_ALIAS = {'tp': 'thanh pho', 'so giay to': 'so cccd', 'cccd': 'so cccd', 'passport': 'so cccd', 'sdt': 'dien thoai', 'dia chi thuong tru': 'dia chi khach',
+'ngay bat dau': 'ngay check in', 'ngay ket thuc': 'ngay check out', 'thoi han': 'so thang', 'hom nay': 'ngay lam hop dong'};
+const MARKS = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g');
+const hdKey = s => { s = String(s).normalize('NFD').replace(MARKS, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(); return HD_ALIAS[s] || s; };
+const vnMoney = n => n ? Number(n).toLocaleString('vi-VN') : '';
+function soThang(a, b) {
+if (!a || !b) return '';
+const x = new Date(a + 'T00:00:00'), y = new Date(b + 'T00:00:00');
+let m = (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth();
+if (y.getDate() < x.getDate()) m--;
+const z = new Date(x); z.setMonth(z.getMonth() + m);
+const d = Math.round((y - z) / 864e5);
+return (m > 0 ? m + ' tháng' : '') + (d > 0 ? (m > 0 ? ' ' : '') + d + ' ngày' : '') || '0 ngày';
+}
+function hdValues(g, info) {
+const t = new Date(), p2 = n => String(n).padStart(2, '0');
+const addr = [info.soNha, info.duong, info.phuong, info.tp].filter(Boolean).join(', ');
+const mem = g.members || [];
+const line = (m, i) => (i + 1) + '. ' + m.name + (m.relation ? ' (' + m.relation + ')' : '') + (m.dob ? ', sinh ngày ' + viD(m.dob) : '') + (m.doc ? ', số CCCD / passport: ' + m.doc : '') + (m.nation ? ', quốc tịch: ' + m.nation : '');
+const v = {
+'ten nha': S.house, 'so nha': info.soNha, 'duong': info.duong, 'phuong': info.phuong, 'thanh pho': info.tp, 'dia chi nha': addr,
+'phong': g.room, 'ten khach': g.name, 'ngay sinh': g.dob ? viD(g.dob) : '', 'so cccd': g.doc, 'quoc tich': g.nation, 'dien thoai': g.phone, 'dia chi khach': g.address,
+'ngay check in': g.checkin ? viD(g.checkin) : '', 'ngay check out': g.checkout ? viD(g.checkout) : '', 'so thang': soThang(g.checkin, g.checkout),
+'gia thue': vnMoney(g.rent), 'gia thue bang chu': g.rent ? docSo(g.rent) : '', 'tien coc': vnMoney(g.deposit), 'tien coc bang chu': g.deposit ? docSo(g.deposit) : '',
+'nguoi o cung': mem.length ? mem.map(line).join('\n') : 'Không có',
+'tat ca nguoi o': [{name: g.name, relation: 'Người thuê chính', dob: g.dob, doc: g.doc, nation: g.nation}].concat(mem).map(line).join('\n'),
+'so nguoi o': String(mem.length + 1),
+'ngay lam hop dong': p2(t.getDate()) + '/' + p2(t.getMonth() + 1) + '/' + t.getFullYear(), 'ngay': p2(t.getDate()), 'thang': p2(t.getMonth() + 1), 'nam': String(t.getFullYear())
+};
+return v;
+}
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xmlUnesc = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+function hdText(s, vals, used, unknown) {
+let hit = false;
+const out = s.replace(/\{([^{}]{1,40})\}/g, (m, k) => {
+const key = hdKey(k);
+if (!(key in vals)) { unknown[m] = 1; return m; }
+hit = true; used[key] = 1;
+const v = vals[key];
+return v ? String(v) : '……………';
+});
+return hit ? out : null;
+}
+function hdXml(xml, vals, used, unknown) {
+const reP = new RegExp('<w:p[ >][^]*?</w:p>', 'g');
+const reT = new RegExp('(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)', 'g');
+const put = s => '<w:t xml:space="preserve">' + xmlEsc(s).split('\n').join('</w:t><w:br/><w:t xml:space="preserve">') + '</w:t>';
+return xml.replace(reP, p => {
+if (p.indexOf('{') < 0) return p;
+let q = p.replace(reT, (m, a, t) => { const r = hdText(xmlUnesc(t), vals, used, unknown); return r === null ? m : put(r); });
+const texts = []; q.replace(reT, (m, a, t) => { texts.push(t); return m; });
+const all = xmlUnesc(texts.join(''));
+if (!/\{[^{}]{1,40}\}/.test(all)) return q;
+const r = hdText(all, vals, used, unknown);
+if (r === null) return q;
+let i = 0;
+return q.replace(reT, (m, a) => i++ === 0 ? put(r) : a + '</w:t>');
+});
+}
+function loadZipLib() {
+if (window.JSZip) return Promise.resolve();
+return new Promise((res, rej) => {
+const s = document.createElement('script');
+s.src = 'https:' + '/' + '/' + 'cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+s.onload = res; s.onerror = () => rej(new Error('Không tải được công cụ đọc file Word, kiểm tra mạng'));
+document.head.appendChild(s);
+});
+}
+async function fillDocx(b64, vals) {
+await loadZipLib();
+const zip = await JSZip.loadAsync(b64, {base64: true});
+const used = {}, unknown = {};
+const reN = new RegExp('^word.(document|header[0-9]*|footer[0-9]*|footnotes|endnotes)[.]xml');
+const names = Object.keys(zip.files).filter(n => n.slice(-4) === '.xml' && reN.test(n) && n.split('/').length === 2);
+if (!names.length) throw new Error('File mẫu không phải file Word .docx hợp lệ.');
+for (const n of names) zip.file(n, hdXml(await zip.file(n).async('string'), vals, used, unknown));
+const blob = await zip.generateAsync({type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+return {blob, used: Object.keys(used), unknown: Object.keys(unknown)};
+}
+function blobB64(b) { return fileB64(b); }
+function saveBlob(blob, name) {
+const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+async function taoHopDong(g) {
+showBusy('Đang tạo hợp đồng…');
+try {
+const m = await call('layMau', {house: S.house});
+const vals = hdValues(g, m.info || {});
+const r = await fillDocx(m.data, vals);
+const name = ('Hop dong ' + g.room + ' ' + g.name + ' ' + todayISO()).replace(/[:*?"<>|]/g, '_').split('/').join('-').split(String.fromCharCode(92)).join('-') + '.docx';
+const data = await blobB64(r.blob);
+const ng = await call('khachFile', {id: g.id, kind: 'hopdong', who: '', name, mime: r.blob.type, data});
+putGuest(ng); hideBusy(); openGuest(ng.id);
+const empty = r.used.filter(k => !vals[k]);
+const hd = HD_FIELDS.reduce((o, f) => (o[hdKey(f[0])] = f[0], o), {});
+modal(`<h3>✅ Đã tạo hợp đồng</h3>
+<p>File <b>${esc(name)}</b> đã lưu vào mục Hợp đồng của ${esc(g.room)}.</p>
+${empty.length ? `<p>⚠️ Còn trống (để dấu ……… trong hợp đồng): <b>${empty.map(k => esc(hd[k] || k)).join(', ')}</b>. Bấm ✏️ Sửa thông tin để nhập rồi tạo lại.</p>` : ''}
+${r.unknown.length ? `<p>⚠️ App không hiểu các ô: <b>${r.unknown.map(esc).join(', ')}</b> (giữ nguyên trong file). Xem tên ô đúng ở nút 📄 Hợp đồng mẫu.</p>` : ''}
+${!r.used.length ? '<p>⚠️ File mẫu chưa có ô nào dạng {Tên khách}, nên hợp đồng giống hệt mẫu.</p>' : ''}
+<div class="btns"><button onclick="openGuest('${esc(g.id)}')">Đóng</button><button class="pri" id="hdDown">⬇ Tải file Word về máy</button></div>`, () => {
+$('#hdDown').onclick = () => saveBlob(r.blob, name);
+});
+} catch (e) { hideBusy(); toast(String(e.message || e)); }
+}
+async function openHopDongMau() {
+showBusy('Đang mở…');
+let d;
+try { d = await call('hopDongInfo', {house: S.house}); } catch (e) { hideBusy(); return toast(String(e.message || e)); }
+hideBusy();
+const own = isOwner(), cai = can('caidat'), i = d.info || {};
+const tplRow = (t, label, which, mayEdit) => `<div class="gkind"><div class="gkh"><b>${label}</b>${mayEdit ? `<button class="sm" data-tup="${which}">⬆ ${t ? 'Thay mẫu' : 'Tải mẫu lên'}</button>` : ''}</div>
+${t ? `<div class="gfile"><button class="lnk" data-tdl="${which}">📄 ${esc(t.name)}</button><span class="mut">${esc(t.at)}${t.by ? ' · ' + esc(t.by) : ''}</span>${mayEdit ? `<button class="sm danger" data-trm="${which}">✕</button>` : ''}</div>` : '<div class="mut">Chưa có</div>'}</div>`;
+modal(`<h3>📄 Hợp đồng mẫu · ${esc(S.house)}</h3>
+<h4 class="gsec">Địa chỉ nhà (điền vào hợp đồng)</h4>
+<div class="gform">
+<label>Số nhà<input id="hnSo" value="${esc(i.soNha)}" placeholder="VD: 382/27" ${cai ? '' : 'disabled'}></label>
+<label>Đường<input id="hnDuong" value="${esc(i.duong)}" placeholder="VD: Nguyễn Thị Minh Khai" ${cai ? '' : 'disabled'}></label>
+<label>Phường<input id="hnPhuong" value="${esc(i.phuong)}" placeholder="VD: Phường Bàn Cờ" ${cai ? '' : 'disabled'}></label>
+<label>Thành phố<input id="hnTp" value="${esc(i.tp)}" placeholder="VD: TP. Hồ Chí Minh" ${cai ? '' : 'disabled'}></label>
+</div>
+${cai ? '<div class="btns" style="justify-content:flex-start"><button class="pri" id="hnSave">Lưu địa chỉ</button></div>' : ''}
+<h4 class="gsec">File Word mẫu</h4>
+${tplRow(d.chung, '📑 Mẫu chung (mọi nhà)', 'chung', own)}
+${tplRow(d.rieng, '🏠 Mẫu riêng của ' + esc(S.house), 'rieng', cai)}
+<p class="mut">Đang dùng: <b>${d.rieng ? 'mẫu riêng của nhà này' : d.chung ? 'mẫu chung' : 'chưa có mẫu'}</b>. Nhà nào có mẫu riêng thì dùng mẫu riêng, không thì dùng mẫu chung.</p>
+<details class="hdhelp"><summary><b>Cách soạn mẫu: các ô app tự điền</b></summary>
+<p class="mut">Trong file Word, chỗ nào cần điền thì gõ tên ô trong ngoặc nhọn, VD <code>{Tên khách}</code>, <code>{Phòng}</code>, <code>{Giá thuê}</code>. Thông tin nào trống thì app để dấu ……… cho bạn viết tay.</p>
+<table class="simple">${HD_FIELDS.map(f => `<tr><td><code>{${esc(f[0])}}</code></td><td class="mut">${esc(f[1])}</td></tr>`).join('')}</table>
+</details>
+<div class="btns"><button onclick="closeModal()">Đóng</button></div>`, b => {
+const on = (s, f) => { const x = b.querySelector(s); if (x) x.onclick = f; };
+on('#hnSave', async () => {
+try { await call('luuNhaInfo', {house: S.house, info: {soNha: $('#hnSo').value, duong: $('#hnDuong').value, phuong: $('#hnPhuong').value, tp: $('#hnTp').value}}); toast('Đã lưu địa chỉ nhà'); }
+catch (e) { toast(String(e.message || e)); }
+});
+b.querySelectorAll('[data-tup]').forEach(x => x.onclick = () => {
+const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.docx';
+inp.onchange = async () => {
+const f = inp.files[0]; if (!f) return;
+if (!/\.docx$/i.test(f.name)) return toast('Chọn file Word .docx (file .doc cũ: mở bằng Word rồi Lưu thành .docx)');
+showBusy('Đang tải mẫu lên…');
+try { await call('luuMau', {house: x.dataset.tup === 'chung' ? '' : S.house, viewHouse: S.house, name: f.name, data: await fileB64(f)}); hideBusy(); toast('Đã lưu hợp đồng mẫu'); openHopDongMau(); }
+catch (e) { hideBusy(); toast(String(e.message || e)); }
+};
+inp.click();
+});
+b.querySelectorAll('[data-trm]').forEach(x => x.onclick = async () => {
+if (!confirm('Bỏ hợp đồng mẫu này? (file vào Thùng rác Google Drive)')) return;
+try { await call('xoaMau', {house: x.dataset.trm === 'chung' ? '' : S.house, viewHouse: S.house}); toast('Đã bỏ mẫu'); openHopDongMau(); } catch (e) { toast(String(e.message || e)); }
+});
+b.querySelectorAll('[data-tdl]').forEach(x => x.onclick = async () => {
+try { const m = await call('layMau', {house: S.house, which: x.dataset.tdl}); saveBlob(b64Blob(m.data, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), m.name); }
+catch (e) { toast(String(e.message || e)); }
+});
 });
 }
 function fileB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); }); }
