@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612151123"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612151237"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -357,6 +357,8 @@ main{padding:10px 12px 90px}
 }
 /* ===== Đăng nhập, tài khoản, phân quyền (15/12/2026) ===== */
 #login{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at top,#2a1a10 0%,var(--bg) 60%);display:grid;place-items:center;padding:20px;overflow:auto}
+#login[hidden],#meBtn[hidden]{display:none!important}
+.pinbox{-webkit-text-security:disc;text-security:disc;letter-spacing:.2em}
 #login .lbox{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0008}
 #login .logo{width:58px;height:58px;border-radius:16px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin:0 auto 2px}
 #login .logo svg{width:32px;height:32px}
@@ -392,7 +394,7 @@ main{padding:10px 12px 90px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 15/12-c</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 15/12-d</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -459,8 +461,8 @@ main{padding:10px 12px 90px}
 <div class="logo" data-ico="home"></div>
 <h2>Quản lý căn hộ</h2>
 <p class="mut">Đăng nhập để tiếp tục</p>
-<label>Tên đăng nhập<input id="lgU" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="VD: huong"></label>
-<label>Mã PIN (6 số)<input id="lgP" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
+<label>Tên đăng nhập<input id="lgU" name="chdv_ten" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="VD: huong"></label>
+<label>Mã PIN (6 số)<input id="lgP" name="chdv_ma" type="text" class="pinbox" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••"></label>
 <div class="err" id="lgErr"></div>
 <button class="pri" id="lgBtn" type="submit">Đăng nhập</button>
 <p class="mut lnote">Quên mã PIN? Nhân viên nhờ Chủ đặt lại. Chủ mở Google Sheet → menu 🏠 Căn hộ → Tạo / đặt lại tài khoản Chủ.</p>
@@ -515,7 +517,7 @@ const GAS = !!(window.google && google.script && google.script.run);
 const API_URL = String(window.CANHO_API || '').trim();
 const ONLINE = GAS || !!API_URL;
 let TOKEN = lsGet('chdv_tok') || '';
-let ME = null;
+let ME = null, LOGIN_AT = 0;
 const Mock = {
 mem: null,
 db() { if (!this.mem) { try { this.mem = JSON.parse(lsGet('chdv_demo2')) || {months: {}}; } catch (e) { this.mem = {months: {}}; } } return this.mem; },
@@ -551,7 +553,12 @@ fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=ut
 }
 async function call(action, payload) {
 const r = await rpc(action, payload);
-if (r && r.auth) { setToken(''); ME = null; showLogin(r.err); throw new Error(r.err); }
+if (r && r.auth) {
+const vua = Date.now() - LOGIN_AT < 120000;
+setToken(''); ME = null;
+showLogin(vua ? 'Vừa đăng nhập xong nhưng máy chủ không nhận (bước "' + action + '"). Hãy chụp màn hình này gửi Claude.' : r.err);
+throw new Error(r.err);
+}
 if (!r || r.err) throw new Error(r ? r.err : 'Không rõ lỗi');
 return r.data;
 }
@@ -2104,9 +2111,14 @@ function showLogin(msg) {
 $('#login').hidden = false;
 $('#meBtn').hidden = true;
 $('#lgErr').textContent = msg && !/hết hạn/.test(msg) ? msg : '';
-const u = $('#lgU'); if (!u.value) u.value = lsGet('chdv_user') || '';
+const u = $('#lgU'), saved = lsGet('chdv_user') || '';
+u.value = saved; $('#lgP').value = '';
+LG_GO = false;
+[400, 1200].forEach(ms => setTimeout(() => { if (!LG_GO && u.value !== saved) { u.value = saved; $('#lgP').value = ''; } }, ms));
 setTimeout(() => (u.value ? $('#lgP') : u).focus(), 50);
 }
+let LG_GO = false;
+['#lgU', '#lgP'].forEach(s => $(s).addEventListener('keydown', () => { LG_GO = true; }));
 $('#loginForm').addEventListener('submit', async e => {
 e.preventDefault();
 const un = $('#lgU').value.trim().toLowerCase(), pin = $('#lgP').value.trim(), err = $('#lgErr'), btn = $('#lgBtn');
@@ -2116,7 +2128,7 @@ err.textContent = ''; btn.disabled = true; btn.textContent = 'Đang đăng nhậ
 const r = await rpc('login', {username: un, pin});
 btn.disabled = false; btn.textContent = 'Đăng nhập';
 if (!r || r.err) { err.textContent = r ? r.err : 'Không rõ lỗi'; $('#lgP').select(); return; }
-setToken(r.data.token); lsSet('chdv_user', un);
+setToken(r.data.token); lsSet('chdv_user', un); LOGIN_AT = Date.now();
 ME = r.data.me; $('#lgP').value = '';
 afterLogin();
 });
