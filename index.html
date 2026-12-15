@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612151346"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612151553"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -363,6 +363,44 @@ main{padding:10px 12px 90px}
 #busy[hidden]{display:none!important}
 .spin{width:36px;height:36px;margin:4px auto 10px;border:4px solid #3a3a3a;border-top-color:#f0874f;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* ===== Hồ sơ khách (16/12/2026) ===== */
+#tabs button{position:relative}
+body[data-tab=guest] .kpis{display:none}
+.gbadge{position:absolute;top:2px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#e53935;color:#fff;font:700 10px/16px Roboto,sans-serif;font-style:normal}
+.gbadge[hidden]{display:none}
+.nhacb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.nhacb .nb{margin-left:auto;display:flex;gap:6px}.nhacb button{padding:5px 12px}
+.ghead{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.ghead h3{margin:0;flex:1}.ghead h3 .mut{font-weight:400;font-size:13px}
+.gfil{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center}
+.gf{border-radius:99px;padding:6px 12px;font-size:13px}.gf i{font-style:normal;opacity:.7;margin-left:2px}
+.gf.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+#gq{flex:1;min-width:180px;background:#181818;border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:7px 14px}
+.glist{display:flex;flex-direction:column;gap:8px}
+.gcard{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:12px;cursor:pointer;border:1px solid transparent}
+.gcard:hover{border-color:var(--acc)}.gcard.gdone{opacity:.55}
+.groom{min-width:56px;height:56px;border-radius:12px;background:#3a2418;color:var(--acc);display:grid;place-items:center;font-weight:700;font-size:14px;padding:0 6px;text-align:center}
+.gmain{flex:1;min-width:0}.gmain .mut{font-size:12.5px;margin-top:2px}
+.gfiles{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:4px}.gfiles span{background:#262626;border-radius:6px;padding:1px 6px}
+.gright{text-align:right}
+.gt{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:#262626;color:var(--mut);white-space:nowrap}
+.gt-warn{background:rgba(240,135,79,.18);color:#f0874f}.gt-red{background:rgba(229,57,53,.2);color:#ff6b66}.gt-di{background:#262626;color:#8a8a8a}
+.gdet{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:10px 0}.gdet>div{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.gwide{grid-column:1/-1}
+.gsec{margin:16px 0 6px;font-size:14px;color:var(--acc)}
+.gkind{border-top:1px solid var(--line);padding:8px 0}.gkh{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.gfile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 0}.gfile .mut{font-size:11.5px}
+button.lnk{background:none;border:0;color:var(--ink);padding:2px 0;text-align:left;text-decoration:underline;text-decoration-color:#555}
+button.sm{padding:3px 10px;font-size:12px}
+.gform{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.gform label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.gform input,.gform textarea{width:100%}
+.gq{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.gimg{max-width:100%;max-height:70vh;display:block;margin:8px auto;border-radius:8px}
+@media (max-width:700px){
+.gform,.gdet{grid-template-columns:1fr}
+.gcard{padding:10px;gap:10px}.groom{min-width:48px;height:48px;font-size:13px}
+.gright{align-self:flex-start}
+nav.tabs button{font-size:10px}
+.gbadge{right:2px}
+}
 #login .lbox{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px #0008}
 #login .logo{width:58px;height:58px;border-radius:16px;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;margin:0 auto 2px}
 #login .logo svg{width:32px;height:32px}
@@ -398,7 +436,7 @@ main{padding:10px 12px 90px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 15/12-e</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -414,6 +452,7 @@ main{padding:10px 12px 90px}
 </div>
 <nav class="tabs" id="tabs">
 <button data-tab="rooms" class="on"><span data-ico="grid"></span>Phòng</button>
+<button data-tab="guest"><span data-ico="people"></span>Khách<i class="gbadge" id="gBadge" hidden></i></button>
 <button data-tab="rc"><span data-ico="receipt"></span>Phiếu thu</button>
 <button data-tab="exp"><span data-ico="wallet"></span>Chi phí</button>
 <button data-tab="inc"><span data-ico="money"></span>Thu</button>
@@ -422,6 +461,7 @@ main{padding:10px 12px 90px}
 </nav>
 </header>
 <div id="banner"></div>
+<div id="nhac"></div>
 <div class="kpis" id="kpis"></div>
 <main>
 <section id="welcome" class="tab"></section>
@@ -437,6 +477,7 @@ main{padding:10px 12px 90px}
 <div class="tablewrap"><table class="grid" id="roomsTable"></table></div>
 </section>
 
+<section id="tab-guest" class="tab"><div class="wrapnarrow" id="guestBox"></div></section>
 <section id="tab-rc" class="tab"><div class="wrapnarrow" id="rcBox"></div></section>
 
 <section id="tab-exp" class="tab"><div class="wrapnarrow">
@@ -505,6 +546,7 @@ plus: '<path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/>',
 calendar: '<path d="M7 2h2v2h6V2h2v2h3v17H4V4h3zM6 9v10h12V9zm2 2h3v3H8z"/>',
 grid: '<path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/>',
 chart: '<path d="M4 20V10h3v10zm6.5 0V4h3v16zM17 20v-7h3v7z"/>',
+people: '<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6zm15.5 0c0-1.9-.7-3.6-1.9-4.9 3.3.2 6.4 2.2 6.4 4.9z"/>',
 gear: '<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L14.9 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>',
 download: '<path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z"/>'
 };
@@ -521,7 +563,7 @@ const GAS = !!(window.google && google.script && google.script.run);
 const API_URL = String(window.CANHO_API || '').trim();
 const ONLINE = GAS || !!API_URL;
 let TOKEN = lsGet('chdv_tok') || '';
-let ME = null, LOGIN_AT = 0, PRE = null;
+let ME = null, LOGIN_AT = 0, PRE = null, NHAC = [];
 const Mock = {
 mem: null,
 db() { if (!this.mem) { try { this.mem = JSON.parse(lsGet('chdv_demo2')) || {months: {}}; } catch (e) { this.mem = {months: {}}; } } return this.mem; },
@@ -591,11 +633,14 @@ const PERM_LIST = [
 ['thu', 'Xem các khoản thu'],
 ['thu_sua', 'Sửa các khoản thu'],
 ['ln', 'Xem lợi nhuận, tổng hợp các tháng'],
-['caidat', 'Cài đặt: cột, công thức, đơn giá, ngân hàng, xuất Excel, xóa tháng']
+['caidat', 'Cài đặt: cột, công thức, đơn giá, ngân hàng, xuất Excel, xóa tháng'],
+['khach', 'Xem hồ sơ khách (hợp đồng, CCCD, passport, visa, ngày check in / out)'],
+['khach_sua', 'Thêm / sửa hồ sơ khách, tải giấy tờ lên, gia hạn, trả phòng']
 ];
-const PERM_NEEDS = {phong_sua: 'phong', tick: 'phong', phieu: 'phong', chi_sua: 'chi', thu_sua: 'thu'};
+const PERM_NEEDS = {phong_sua: 'phong', tick: 'phong', phieu: 'phong', chi_sua: 'chi', thu_sua: 'thu', khach_sua: 'khach'};
 const ROLES = [
 ['Quản lý nhà', PERM_LIST.map(x => x[0])],
+['Lễ tân', ['phong', 'khach', 'khach_sua']],
 ['Thu tiền', ['phong', 'tick', 'phieu']],
 ['Ghi điện nước', ['phong', 'phong_sua']],
 ['Kế toán', ['phong', 'chi', 'chi_sua', 'thu', 'thu_sua', 'ln']]
@@ -611,10 +656,10 @@ const PERM_KEYS = PERM_LIST.map(x => x[0]).concat(['owner', 'thang']);
 (function () {
 const st = document.createElement('style');
 st.textContent = PERM_KEYS.map(k => 'body.no-' + k + ' .need-' + k + '{display:none!important}').join('') +
-'body.no-phong #tabs [data-tab=rooms],body.no-phieu #tabs [data-tab=rc],body.no-chi #tabs [data-tab=exp],body.no-thu #tabs [data-tab=inc],body.no-ln #tabs [data-tab=profit],body.no-caidat #tabs [data-tab=set]{display:none!important}';
+'body.no-phong #tabs [data-tab=rooms],body.no-phieu #tabs [data-tab=rc],body.no-chi #tabs [data-tab=exp],body.no-thu #tabs [data-tab=inc],body.no-ln #tabs [data-tab=profit],body.no-caidat #tabs [data-tab=set],body.no-khach #tabs [data-tab=guest]{display:none!important}';
 document.head.appendChild(st);
 })();
-const TAB_PERM = {rooms: 'phong', rc: 'phieu', exp: 'chi', inc: 'thu', profit: 'ln', set: 'caidat'};
+const TAB_PERM = {rooms: 'phong', guest: 'khach', rc: 'phieu', exp: 'chi', inc: 'thu', profit: 'ln', set: 'caidat'};
 function applyPerms() {
 PERM_KEYS.forEach(k => document.body.classList.toggle('no-' + k, !can(k)));
 if (S.tab && TAB_PERM[S.tab] && !can(TAB_PERM[S.tab])) S.tab = Object.keys(TAB_PERM).find(t => can(TAB_PERM[t])) || 'rooms';
@@ -832,7 +877,7 @@ if (ONLINE) {
 showBusy(true);
 try {
 const r = await call('batDau', {house: lsGet('chdv_house') || '', month: lsGet('chdv_month') || ''});
-ME = r.me; S.list = r.list || []; PRE = r.month || null;
+ME = r.me; S.list = r.list || []; PRE = r.month || null; NHAC = r.nhac || [];
 showMe();
 } catch (e) { showBusy(false); setStatus('error', String(e.message || e)); if (TOKEN) showLoadError(e); return; }
 } else {
@@ -844,6 +889,7 @@ if (!hs.length) { showBusy(false); return showWelcome(); }
 const pre = PRE, sh = pre ? pre.house : lsGet('chdv_house');
 await openHouse(hs.includes(sh) ? sh : hs[0], pre ? pre.month : lsGet('chdv_month'));
 showBusy(false);
+renderNhac();
 }
 async function openHouse(h, preferMonth) {
 const ms = monthsOf(h);
@@ -867,6 +913,7 @@ lsSet('chdv_house', h); lsSet('chdv_month', m);
 $('#welcome').innerHTML = '';
 computeAll();
 renderAll();
+renderNhac();
 setStatus('saved');
 if (addedPaid) markDirty();
 }
@@ -1253,7 +1300,7 @@ S.tab = b.dataset.tab; renderTab(); scrollTo(0, 0);
 function renderAll() { renderMonths(); renderTab(); updateKpis(); }
 function renderTab() {
 showTab(S.tab);
-({rooms: renderRooms, rc: renderReceipt, exp: () => renderList('expenses'), inc: () => renderList('incomes'), profit: renderProfit, set: renderSettings})[S.tab]();
+({rooms: renderRooms, guest: renderGuests, rc: renderReceipt, exp: () => renderList('expenses'), inc: () => renderList('incomes'), profit: renderProfit, set: renderSettings})[S.tab]();
 $('#groupList').innerHTML = [...new Set(S.columns.map(c => c.group).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
 }
 function updateKpis() {
@@ -2129,6 +2176,220 @@ const p = {key: toKey(label), label, value: v === '' ? 0 : v};
 S.params.push(p); fcache = {}; renderSettings(); markDirty(); closeModal(); toast('Tên dùng trong công thức: ' + p.key);
 };
 });
+}
+
+const G = {house: null, list: [], loading: false, filter: 'o', q: ''};
+const FKIND = [['hopdong', '📄 Hợp đồng', '.doc,.docx,.pdf,image/*'], ['cccd', '🪪 CCCD', 'image/*,.pdf'], ['passport', '🛂 Passport', 'image/*,.pdf'], ['visa', '✈️ Visa', 'image/*,.pdf'], ['khac', '📎 Giấy tờ khác', '*']];
+const viD = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '—';
+function leftTag(g) {
+if (g.status === 'di') return '<span class="gt gt-di">Đã trả phòng</span>';
+if (g.left == null) return '<span class="gt">Chưa có ngày check out</span>';
+if (g.left < 0) return `<span class="gt gt-red">Quá hạn ${-g.left} ngày</span>`;
+if (g.left === 0) return '<span class="gt gt-red">Check out hôm nay</span>';
+return `<span class="gt ${g.left <= 30 ? 'gt-warn' : ''}">Còn ${g.left} ngày</span>`;
+}
+function renderNhac() {
+const box = $('#nhac'), list = NHAC || [];
+const here = list.filter(n => n.house === S.house).length;
+$('#gBadge').hidden = !here; $('#gBadge').textContent = here;
+if (!list.length || lsGet('chdv_nhac_an') === todayKey()) { box.innerHTML = ''; return; }
+const items = list.slice(0, 4).map(n => `<b>${esc(n.room)}</b> ${esc(n.name)} (${n.left < 0 ? 'quá hạn ' + (-n.left) + ' ngày' : n.left === 0 ? 'hôm nay' : 'còn ' + n.left + ' ngày'}${housesOf().length > 1 ? ', ' + esc(n.house) : ''})`).join(' · ');
+box.innerHTML = `<div class="banner nhacb">⏰ <b>${list.length} khách sắp tới ngày check out:</b> ${items}${list.length > 4 ? ' …' : ''}
+<span class="nb"><button class="pri" onclick="goNhac()">Xem</button><button onclick="anNhac()">Ẩn hôm nay</button></span></div>`;
+}
+const todayKey = () => new Date().toDateString();
+function anNhac() { lsSet('chdv_nhac_an', todayKey()); renderNhac(); }
+async function goNhac() {
+const n = NHAC[0];
+if (n && n.house !== S.house) await openHouse(n.house, S.month);
+G.filter = 'sap'; S.tab = 'guest'; renderTab(); scrollTo(0, 0);
+}
+async function loadGuests(force) {
+if (!ONLINE || !S.house) return;
+if (!force && G.house === S.house) return;
+G.loading = true; G.house = S.house;
+try { G.list = await call('khachDS', {house: S.house}); }
+catch (e) { G.list = []; G.house = null; toast(String(e.message || e)); }
+G.loading = false;
+}
+function syncNhac() {
+NHAC = NHAC.filter(n => n.house !== G.house).concat(G.list.filter(g => g.status !== 'di' && g.left != null && g.left <= 30)
+.map(g => ({id: g.id, house: g.house, room: g.room, name: g.name, checkout: g.checkout, left: g.left}))).sort((a, b) => a.left - b.left);
+renderNhac();
+}
+async function renderGuests() {
+const box = $('#guestBox');
+if (!ONLINE) { box.innerHTML = '<div class="card"><h3>👥 Hồ sơ khách</h3><p>Phần này lưu giấy tờ khách vào Google Drive nên chỉ dùng được khi app đã kết nối Google Sheet (không có ở chế độ thử).</p></div>'; return; }
+if (G.house !== S.house) { box.innerHTML = '<div class="card"><p class="mut">Đang tải hồ sơ khách…</p></div>'; await loadGuests(); syncNhac(); if (S.tab !== 'guest') return; }
+const q = G.q.trim().toLowerCase();
+const cnt = {o: 0, sap: 0, di: 0, all: G.list.length};
+G.list.forEach(g => { if (g.status === 'di') cnt.di++; else { cnt.o++; if (g.left != null && g.left <= 30) cnt.sap++; } });
+const show = G.list.filter(g => G.filter === 'all' || (G.filter === 'di' ? g.status === 'di' : g.status !== 'di' && (G.filter === 'o' || (g.left != null && g.left <= 30))))
+.filter(g => !q || [g.room, g.name, g.phone, g.doc, g.nation].join(' ').toLowerCase().includes(q))
+.sort((a, b) => (a.status === 'di') - (b.status === 'di') || (a.left == null ? 99999 : a.left) - (b.left == null ? 99999 : b.left) || String(a.room).localeCompare(String(b.room), 'vi', {numeric: true}));
+const F = (k, t) => `<button class="gf ${G.filter === k ? 'on' : ''}" data-gf="${k}">${t} <i>${cnt[k]}</i></button>`;
+box.innerHTML = `<div class="ghead">
+<h3>👥 Hồ sơ khách <span class="mut">${esc(S.house)}</span></h3>
+<button class="pri need-khach_sua" onclick="openGuestForm()">+ Thêm khách</button>
+</div>
+<div class="gfil">${F('o', 'Đang ở')}${F('sap', '⏰ Sắp hết hạn')}${F('di', 'Đã trả phòng')}${F('all', 'Tất cả')}
+<input id="gq" placeholder="🔍 Tìm phòng, tên, SĐT, số giấy tờ" value="${esc(G.q)}"></div>
+<div class="glist">${show.map(g => {
+const n = k => g.files.filter(f => f.kind === k).length;
+return `<div class="gcard ${g.status === 'di' ? 'gdone' : ''}" data-g="${esc(g.id)}">
+<div class="groom">${esc(g.room)}</div>
+<div class="gmain"><b>${esc(g.name)}</b>${g.nation ? ' <span class="mut">· ' + esc(g.nation) + '</span>' : ''}
+<div class="mut">${g.phone ? '📞 ' + esc(g.phone) + ' · ' : ''}Check in ${viD(g.checkin)} → Check out <b>${viD(g.checkout)}</b></div>
+<div class="gfiles">${FKIND.map(k => n(k[0]) ? `<span>${k[1].split(' ')[0]} ${n(k[0])}</span>` : '').join('')}${g.files.length ? '' : '<span class="mut">Chưa có giấy tờ</span>'}</div>
+</div>
+<div class="gright">${leftTag(g)}</div>
+</div>`;
+}).join('') || `<div class="card mut" style="text-align:center">${G.list.length ? 'Không có khách nào khớp.' : 'Chưa có hồ sơ khách nào. Bấm “+ Thêm khách”.'}</div>`}</div>`;
+box.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { G.filter = b.dataset.gf; renderGuests(); });
+const qi = $('#gq'); qi.oninput = () => { G.q = qi.value; clearTimeout(qi.t); qi.t = setTimeout(() => { renderGuests(); const x = $('#gq'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 250); };
+box.querySelectorAll('[data-g]').forEach(c => c.onclick = () => openGuest(c.dataset.g));
+}
+const gById = id => G.list.find(g => g.id === id);
+function putGuest(g) { const i = G.list.findIndex(x => x.id === g.id); if (i >= 0) G.list[i] = g; else G.list.push(g); syncNhac(); if (S.tab === 'guest') renderGuests(); }
+function openGuest(id) {
+const g = gById(id); if (!g) return;
+const edit = can('khach_sua');
+modal(`<h3>👤 ${esc(g.name)} <span class="tagk">${esc(g.room)}</span></h3>
+<div class="gdet">
+<div><span class="mut">Check in</span><b>${viD(g.checkin)}</b></div>
+<div><span class="mut">Check out</span><b>${viD(g.checkout)}</b> ${leftTag(g)}</div>
+<div><span class="mut">Điện thoại</span><b>${esc(g.phone) || '—'}</b></div>
+<div><span class="mut">Số CCCD / Passport</span><b>${esc(g.doc) || '—'}</b></div>
+<div><span class="mut">Quốc tịch</span><b>${esc(g.nation) || '—'}</b></div>
+${g.note ? `<div class="gwide"><span class="mut">Ghi chú</span>${esc(g.note)}</div>` : ''}
+</div>
+${edit && g.status !== 'di' ? '<div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="pri" id="gExt">⏩ Gia hạn</button><button id="gEdit">✏️ Sửa thông tin</button><button id="gOut">🚪 Trả phòng</button></div>' : ''}
+${edit && g.status === 'di' ? '<div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="gEdit">✏️ Sửa thông tin</button><button id="gBack">↩ Khách ở lại (bỏ trả phòng)</button></div>' : ''}
+<h4 class="gsec">Giấy tờ</h4>
+${FKIND.map(k => {
+const fs = g.files.filter(f => f.kind === k[0]);
+return `<div class="gkind"><div class="gkh"><b>${k[1]}</b>${edit ? `<button class="sm" data-up="${k[0]}">⬆ Tải lên</button>` : ''}</div>
+${fs.map(f => `<div class="gfile"><button class="lnk" data-view="${esc(f.id)}">${/^image/.test(f.mime) ? '🖼' : '📄'} ${esc(f.name)}</button><span class="mut">${esc(f.at)}${f.by ? ' · ' + esc(f.by) : ''}</span>${edit ? `<button class="sm danger" data-rmf="${esc(f.id)}">✕</button>` : ''}</div>`).join('') || '<div class="mut">Chưa có</div>'}</div>`;
+}).join('')}
+${g.history.length ? `<h4 class="gsec">Lịch sử gia hạn</h4>${g.history.slice().reverse().map(h => `<div class="mut">${esc(h.at)} · ${esc(h.by)}: ${viD(h.from)} → <b>${viD(h.to)}</b>${h.note ? ' · ' + esc(h.note) : ''}</div>`).join('')}` : ''}
+<div class="btns">${edit ? '<button class="danger" id="gDel" style="margin-right:auto">🗑 Xóa hồ sơ</button>' : ''}<button onclick="closeModal()">Đóng</button></div>
+<p class="mut" style="margin-top:8px">Cập nhật: ${esc(g.updated)}${g.by ? ' · ' + esc(g.by) : ''}</p>`, b => {
+const on = (s, f) => { const x = b.querySelector(s); if (x) x.onclick = f; };
+on('#gExt', () => openExtend(g));
+on('#gEdit', () => openGuestForm(g));
+on('#gOut', async () => { if (!confirm('Đánh dấu ' + g.room + ' ' + g.name + ' đã trả phòng?')) return; await gCall('khachTraPhong', {id: g.id}, 'Đã đánh dấu trả phòng'); });
+on('#gBack', async () => { await gCall('khachTraPhong', {id: g.id, undo: true}, 'Khách đang ở lại'); });
+on('#gDel', async () => {
+if (!confirm('Xóa hồ sơ ' + g.room + ' ' + g.name + '? Các file giấy tờ sẽ vào Thùng rác Google Drive (khôi phục được trong 30 ngày).')) return;
+try { await call('khachXoa', {id: g.id}); G.list = G.list.filter(x => x.id !== g.id); syncNhac(); closeModal(); renderGuests(); toast('Đã xóa hồ sơ'); } catch (e) { toast(String(e.message || e)); }
+});
+b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => uploadGuestFiles(g.id, x.dataset.up));
+b.querySelectorAll('[data-view]').forEach(x => x.onclick = () => viewGuestFile(g.id, x.dataset.view));
+b.querySelectorAll('[data-rmf]').forEach(x => x.onclick = async () => { if (!confirm('Xóa file này? (vào Thùng rác Google Drive)')) return; await gCall('khachXoaFile', {id: g.id, fileId: x.dataset.rmf}, 'Đã xóa file'); });
+});
+}
+async function gCall(action, p, ok) {
+try { const g = await call(action, p); putGuest(g); openGuest(g.id); if (ok) toast(ok); return g; }
+catch (e) { toast(String(e.message || e)); return null; }
+}
+function addMonths(s, n) {
+const d = s ? new Date(s + 'T00:00:00') : new Date();
+const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n);
+d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+const todayISO = () => addMonths('', 0);
+function openGuestForm(g) {
+g = g || {};
+const rk = S.columns[0] && S.columns[0].key;
+const rooms = [...new Set(S.rooms.map(r => String(r[rk] || '').trim()).filter(Boolean))];
+modal(`<h3>${g.id ? '✏️ Sửa hồ sơ khách' : '+ Thêm khách'}</h3>
+<div class="gform">
+<label>Phòng *<input id="gfRoom" list="gRooms" value="${esc(g.room)}" placeholder="VD: P302"></label>
+<datalist id="gRooms">${rooms.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+<label>Tên khách *<input id="gfName" value="${esc(g.name)}" placeholder="Họ tên như trên giấy tờ"></label>
+<label>Điện thoại<input id="gfPhone" value="${esc(g.phone)}" inputmode="tel"></label>
+<label>Số CCCD / Passport<input id="gfDoc" value="${esc(g.doc)}"></label>
+<label>Quốc tịch<input id="gfNation" value="${esc(g.nation)}" placeholder="VD: Việt Nam, Hàn Quốc"></label>
+<label>Ngày check in<input id="gfIn" type="date" value="${esc(g.checkin || (g.id ? '' : todayISO()))}"></label>
+<label>Ngày check out<input id="gfOut" type="date" value="${esc(g.checkout)}">
+<span class="gq">${[1, 3, 6, 12].map(n => `<button type="button" class="sm" data-add="${n}">+${n} tháng</button>`).join('')}</span></label>
+<label class="gwide">Ghi chú<textarea id="gfNote" rows="2">${esc(g.note)}</textarea></label>
+</div>
+<p class="mut">${g.id ? '' : 'Lưu xong sẽ mở hồ sơ để tải hợp đồng, CCCD, passport, visa lên.'}</p>
+<div class="btns"><button onclick="${g.id ? `openGuest('${esc(g.id)}')` : 'closeModal()'}">Hủy</button><button class="pri" id="gfSave">Lưu</button></div>`, b => {
+b.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { $('#gfOut').value = addMonths($('#gfIn').value || todayISO(), +x.dataset.add); });
+$('#gfSave').onclick = async () => {
+const v = id => $(id).value.trim();
+if (!v('#gfRoom') || !v('#gfName')) return toast('Nhập phòng và tên khách');
+if (v('#gfIn') && v('#gfOut') && v('#gfOut') < v('#gfIn')) return toast('Ngày check out phải sau ngày check in');
+const btn = $('#gfSave'); btn.disabled = true; btn.textContent = 'Đang lưu…';
+try {
+const r = await call('khachLuu', {guest: {id: g.id || '', house: S.house, room: v('#gfRoom'), name: v('#gfName'), phone: v('#gfPhone'), doc: v('#gfDoc'), nation: v('#gfNation'), checkin: v('#gfIn'), checkout: v('#gfOut'), note: $('#gfNote').value}});
+putGuest(r); openGuest(r.id); toast('Đã lưu hồ sơ khách');
+} catch (e) { btn.disabled = false; btn.textContent = 'Lưu'; toast(String(e.message || e)); }
+};
+});
+}
+function openExtend(g) {
+const base = g.checkout || todayISO();
+modal(`<h3>⏩ Gia hạn – ${esc(g.room)} ${esc(g.name)}</h3>
+<p>Check out hiện tại: <b>${viD(g.checkout)}</b> ${leftTag(g)}</p>
+<div class="gq" style="margin:8px 0">${[1, 3, 6, 12].map(n => `<button type="button" data-add="${n}">+${n} tháng</button>`).join('')}</div>
+<div class="gform"><label>Ngày check out mới<input id="geTo" type="date" value="${addMonths(base, 6)}"></label>
+<label>Ghi chú<input id="geNote" placeholder="VD: ký phụ lục, giá mới 8tr"></label></div>
+<p class="mut">Gia hạn xong có thể tải hợp đồng / phụ lục mới ở mục 📄 Hợp đồng.</p>
+<div class="btns"><button onclick="openGuest('${esc(g.id)}')">Hủy</button><button class="pri" id="geSave">Gia hạn</button></div>`, b => {
+b.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { $('#geTo').value = addMonths(base, +x.dataset.add); });
+$('#geSave').onclick = async () => {
+const to = $('#geTo').value; if (!to) return toast('Chọn ngày check out mới');
+$('#geSave').disabled = true;
+await gCall('khachGiaHan', {id: g.id, to, note: $('#geNote').value.trim()}, 'Đã gia hạn tới ' + viD(to));
+};
+});
+}
+function fileB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); }); }
+async function shrinkImage(f) {
+const url = URL.createObjectURL(f);
+try {
+const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+return {data: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg', name: f.name.replace(/\.[^.]*$/, '') + '.jpg'};
+} catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+}
+function uploadGuestFiles(id, kind) {
+const inp = document.createElement('input');
+inp.type = 'file'; inp.multiple = true; inp.accept = (FKIND.find(k => k[0] === kind) || [])[2] || '*';
+inp.onchange = async () => {
+const files = [...inp.files]; if (!files.length) return;
+let n = 0;
+for (const f of files) {
+toast('Đang tải lên ' + (++n) + '/' + files.length + ': ' + f.name + '…');
+let o = null;
+if (String(f.type || '').indexOf('image/') === 0 && !/gif|svg/.test(f.type)) o = await shrinkImage(f);
+if (!o) {
+if (f.size > 15 * 1024 * 1024) { toast(f.name + ' quá lớn (tối đa 15 MB)'); continue; }
+o = {data: await fileB64(f), mime: f.type || 'application/octet-stream', name: f.name};
+}
+try { const g = await call('khachFile', Object.assign({id, kind}, o)); putGuest(g); }
+catch (e) { toast(String(e.message || e)); return openGuest(id); }
+}
+openGuest(id); toast('Đã tải lên ' + files.length + ' file');
+};
+inp.click();
+}
+function b64Blob(b64, mime) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: mime}); }
+async function viewGuestFile(id, fileId) {
+toast('Đang mở file…');
+let r;
+try { r = await call('khachXemFile', {id, fileId}); } catch (e) { return toast(String(e.message || e)); }
+const url = URL.createObjectURL(b64Blob(r.data, r.mime || 'application/octet-stream'));
+const img = String(r.mime || '').indexOf('image/') === 0;
+modal(`<h3>${img ? '🖼' : '📄'} ${esc(r.name)}</h3>
+${img ? `<img src="${url}" class="gimg" alt="">` : `<p>File ${esc(r.name)} đã sẵn sàng. Bấm tải về để mở bằng Word / trình xem PDF.</p>`}
+<div class="btns"><button onclick="openGuest('${esc(id)}')">← Quay lại</button><a href="${url}" download="${esc(r.name)}" target="_self"><button class="pri" type="button">⬇ Tải về</button></a></div>`);
 }
 
 function showLogin(msg) {
