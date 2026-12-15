@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612151553"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612151629"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -393,6 +393,9 @@ button.sm{padding:3px 10px;font-size:12px}
 .gform{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.gform label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .gform input,.gform textarea{width:100%}
 .gq{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.gperson{background:#181818;border-radius:10px;padding:10px 12px;margin:8px 0}.gph{margin-bottom:2px}
+.gperson .gkind{padding:6px 0}
+.gmem{background:#181818;border-radius:10px;padding:10px 12px;margin:8px 0}.gmem .gmrm{margin-top:8px}
 .gimg{max-width:100%;max-height:70vh;display:block;margin:8px auto;border-radius:8px}
 @media (max-width:700px){
 .gform,.gdet{grid-template-columns:1fr}
@@ -436,7 +439,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-b</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -2225,7 +2228,7 @@ const q = G.q.trim().toLowerCase();
 const cnt = {o: 0, sap: 0, di: 0, all: G.list.length};
 G.list.forEach(g => { if (g.status === 'di') cnt.di++; else { cnt.o++; if (g.left != null && g.left <= 30) cnt.sap++; } });
 const show = G.list.filter(g => G.filter === 'all' || (G.filter === 'di' ? g.status === 'di' : g.status !== 'di' && (G.filter === 'o' || (g.left != null && g.left <= 30))))
-.filter(g => !q || [g.room, g.name, g.phone, g.doc, g.nation].join(' ').toLowerCase().includes(q))
+.filter(g => !q || [g.room, g.name, g.phone, g.doc, g.nation].concat((g.members || []).map(m => m.name + ' ' + m.doc + ' ' + m.phone)).join(' ').toLowerCase().includes(q))
 .sort((a, b) => (a.status === 'di') - (b.status === 'di') || (a.left == null ? 99999 : a.left) - (b.left == null ? 99999 : b.left) || String(a.room).localeCompare(String(b.room), 'vi', {numeric: true}));
 const F = (k, t) => `<button class="gf ${G.filter === k ? 'on' : ''}" data-gf="${k}">${t} <i>${cnt[k]}</i></button>`;
 box.innerHTML = `<div class="ghead">
@@ -2238,7 +2241,7 @@ box.innerHTML = `<div class="ghead">
 const n = k => g.files.filter(f => f.kind === k).length;
 return `<div class="gcard ${g.status === 'di' ? 'gdone' : ''}" data-g="${esc(g.id)}">
 <div class="groom">${esc(g.room)}</div>
-<div class="gmain"><b>${esc(g.name)}</b>${g.nation ? ' <span class="mut">· ' + esc(g.nation) + '</span>' : ''}
+<div class="gmain"><b>${esc(g.name)}</b>${(g.members || []).length ? ` <span class="gt">👥 +${g.members.length}</span>` : ''}${g.nation ? ' <span class="mut">· ' + esc(g.nation) + '</span>' : ''}
 <div class="mut">${g.phone ? '📞 ' + esc(g.phone) + ' · ' : ''}Check in ${viD(g.checkin)} → Check out <b>${viD(g.checkout)}</b></div>
 <div class="gfiles">${FKIND.map(k => n(k[0]) ? `<span>${k[1].split(' ')[0]} ${n(k[0])}</span>` : '').join('')}${g.files.length ? '' : '<span class="mut">Chưa có giấy tờ</span>'}</div>
 </div>
@@ -2261,16 +2264,27 @@ modal(`<h3>👤 ${esc(g.name)} <span class="tagk">${esc(g.room)}</span></h3>
 <div><span class="mut">Điện thoại</span><b>${esc(g.phone) || '—'}</b></div>
 <div><span class="mut">Số CCCD / Passport</span><b>${esc(g.doc) || '—'}</b></div>
 <div><span class="mut">Quốc tịch</span><b>${esc(g.nation) || '—'}</b></div>
+<div><span class="mut">Ngày sinh</span><b>${g.dob ? viD(g.dob) : '—'}</b></div>
+${g.address ? `<div class="gwide"><span class="mut">Địa chỉ thường trú</span>${esc(g.address)}</div>` : ''}
 ${g.note ? `<div class="gwide"><span class="mut">Ghi chú</span>${esc(g.note)}</div>` : ''}
 </div>
 ${edit && g.status !== 'di' ? '<div class="btns" style="justify-content:flex-start;margin-top:10px"><button class="pri" id="gExt">⏩ Gia hạn</button><button id="gEdit">✏️ Sửa thông tin</button><button id="gOut">🚪 Trả phòng</button></div>' : ''}
 ${edit && g.status === 'di' ? '<div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="gEdit">✏️ Sửa thông tin</button><button id="gBack">↩ Khách ở lại (bỏ trả phòng)</button></div>' : ''}
-<h4 class="gsec">Giấy tờ</h4>
-${FKIND.map(k => {
-const fs = g.files.filter(f => f.kind === k[0]);
-return `<div class="gkind"><div class="gkh"><b>${k[1]}</b>${edit ? `<button class="sm" data-up="${k[0]}">⬆ Tải lên</button>` : ''}</div>
+${(() => {
+const kindBox = (k, who) => {
+const fs = g.files.filter(f => f.kind === k[0] && (k[0] === 'hopdong' || (f.who || '') === who));
+return `<div class="gkind"><div class="gkh"><b>${k[1]}</b>${edit ? `<button class="sm" data-up="${k[0]}" data-who="${esc(who)}">⬆ Tải lên</button>` : ''}</div>
 ${fs.map(f => `<div class="gfile"><button class="lnk" data-view="${esc(f.id)}">${/^image/.test(f.mime) ? '🖼' : '📄'} ${esc(f.name)}</button><span class="mut">${esc(f.at)}${f.by ? ' · ' + esc(f.by) : ''}</span>${edit ? `<button class="sm danger" data-rmf="${esc(f.id)}">✕</button>` : ''}</div>`).join('') || '<div class="mut">Chưa có</div>'}</div>`;
-}).join('')}
+};
+const mem = g.members || [];
+const people = [{id: '', name: g.name, rel: 'Người thuê chính'}].concat(mem.map(m => ({id: m.id, name: m.name, rel: m.relation || 'Người ở cùng',
+info: [m.dob ? 'Sinh ' + viD(m.dob) : '', m.doc ? 'Số giấy tờ ' + m.doc : '', m.nation, m.phone ? '📞 ' + m.phone : ''].filter(Boolean).join(' · ')})));
+return `<h4 class="gsec">Hợp đồng</h4>${kindBox(FKIND[0], '')}
+<h4 class="gsec">Giấy tờ từng người (${people.length} người)</h4>
+${people.map(pp => `<div class="gperson"><div class="gph"><b>${esc(pp.name)}</b> <span class="tagk">${esc(pp.rel)}</span></div>
+${pp.info ? `<div class="mut">${esc(pp.info)}</div>` : ''}
+${FKIND.slice(1).map(k => kindBox(k, pp.id)).join('')}</div>`).join('')}`;
+})()}
 ${g.history.length ? `<h4 class="gsec">Lịch sử gia hạn</h4>${g.history.slice().reverse().map(h => `<div class="mut">${esc(h.at)} · ${esc(h.by)}: ${viD(h.from)} → <b>${viD(h.to)}</b>${h.note ? ' · ' + esc(h.note) : ''}</div>`).join('')}` : ''}
 <div class="btns">${edit ? '<button class="danger" id="gDel" style="margin-right:auto">🗑 Xóa hồ sơ</button>' : ''}<button onclick="closeModal()">Đóng</button></div>
 <p class="mut" style="margin-top:8px">Cập nhật: ${esc(g.updated)}${g.by ? ' · ' + esc(g.by) : ''}</p>`, b => {
@@ -2283,7 +2297,7 @@ on('#gDel', async () => {
 if (!confirm('Xóa hồ sơ ' + g.room + ' ' + g.name + '? Các file giấy tờ sẽ vào Thùng rác Google Drive (khôi phục được trong 30 ngày).')) return;
 try { await call('khachXoa', {id: g.id}); G.list = G.list.filter(x => x.id !== g.id); syncNhac(); closeModal(); renderGuests(); toast('Đã xóa hồ sơ'); } catch (e) { toast(String(e.message || e)); }
 });
-b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => uploadGuestFiles(g.id, x.dataset.up));
+b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => uploadGuestFiles(g.id, x.dataset.up, x.dataset.who || ''));
 b.querySelectorAll('[data-view]').forEach(x => x.onclick = () => viewGuestFile(g.id, x.dataset.view));
 b.querySelectorAll('[data-rmf]').forEach(x => x.onclick = async () => { if (!confirm('Xóa file này? (vào Thùng rác Google Drive)')) return; await gCall('khachXoaFile', {id: g.id, fileId: x.dataset.rmf}, 'Đã xóa file'); });
 });
@@ -2311,21 +2325,50 @@ modal(`<h3>${g.id ? '✏️ Sửa hồ sơ khách' : '+ Thêm khách'}</h3>
 <label>Điện thoại<input id="gfPhone" value="${esc(g.phone)}" inputmode="tel"></label>
 <label>Số CCCD / Passport<input id="gfDoc" value="${esc(g.doc)}"></label>
 <label>Quốc tịch<input id="gfNation" value="${esc(g.nation)}" placeholder="VD: Việt Nam, Hàn Quốc"></label>
+<label>Ngày sinh<input id="gfDob" type="date" value="${esc(g.dob)}"></label>
+<label class="gwide">Địa chỉ thường trú<input id="gfAddr" value="${esc(g.address)}"></label>
 <label>Ngày check in<input id="gfIn" type="date" value="${esc(g.checkin || (g.id ? '' : todayISO()))}"></label>
 <label>Ngày check out<input id="gfOut" type="date" value="${esc(g.checkout)}">
 <span class="gq">${[1, 3, 6, 12].map(n => `<button type="button" class="sm" data-add="${n}">+${n} tháng</button>`).join('')}</span></label>
 <label class="gwide">Ghi chú<textarea id="gfNote" rows="2">${esc(g.note)}</textarea></label>
 </div>
-<p class="mut">${g.id ? '' : 'Lưu xong sẽ mở hồ sơ để tải hợp đồng, CCCD, passport, visa lên.'}</p>
+<h4 class="gsec">👥 Người ở cùng <span class="mut">(vợ / chồng, con, bạn bè…)</span></h4>
+<div id="gfMem"></div>
+<button type="button" id="gfAddMem">+ Thêm người ở cùng</button>
+<datalist id="gRel"><option value="Vợ"><option value="Chồng"><option value="Con"><option value="Bố"><option value="Mẹ"><option value="Anh / chị / em"><option value="Bạn"><option value="Đồng nghiệp"></datalist>
+<p class="mut">${g.id ? '' : 'Lưu xong sẽ mở hồ sơ để tải hợp đồng, CCCD, passport, visa của từng người lên.'}</p>
 <div class="btns"><button onclick="${g.id ? `openGuest('${esc(g.id)}')` : 'closeModal()'}">Hủy</button><button class="pri" id="gfSave">Lưu</button></div>`, b => {
 b.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { $('#gfOut').value = addMonths($('#gfIn').value || todayISO(), +x.dataset.add); });
+const memBox = $('#gfMem');
+const memRow = m => {
+m = m || {};
+const d = document.createElement('div'); d.className = 'gmem'; d.dataset.id = m.id || '';
+d.innerHTML = `<div class="gform">
+<label>Họ tên *<input data-k="name" value="${esc(m.name)}"></label>
+<label>Quan hệ<input data-k="relation" list="gRel" value="${esc(m.relation)}" placeholder="VD: Vợ, Con, Bạn"></label>
+<label>Ngày sinh<input data-k="dob" type="date" value="${esc(m.dob)}"></label>
+<label>Số CCCD / Passport<input data-k="doc" value="${esc(m.doc)}"></label>
+<label>Quốc tịch<input data-k="nation" value="${esc(m.nation)}"></label>
+<label>Điện thoại<input data-k="phone" value="${esc(m.phone)}" inputmode="tel"></label>
+</div><button type="button" class="sm danger gmrm">✕ Bỏ người này</button>`;
+d.querySelector('.gmrm').onclick = () => {
+const n = m.id ? (g.files || []).filter(f => f.who === m.id).length : 0;
+if (n && !confirm('Bỏ ' + (m.name || 'người này') + '? ' + n + ' file giấy tờ của người này sẽ vào Thùng rác Google Drive khi bấm Lưu.')) return;
+d.remove();
+};
+memBox.appendChild(d);
+};
+(g.members || []).forEach(memRow);
+$('#gfAddMem').onclick = () => { memRow(); const ins = memBox.querySelectorAll('[data-k=name]'); ins[ins.length - 1].focus(); };
 $('#gfSave').onclick = async () => {
 const v = id => $(id).value.trim();
 if (!v('#gfRoom') || !v('#gfName')) return toast('Nhập phòng và tên khách');
+const members = [...memBox.querySelectorAll('.gmem')].map(d => { const o = {id: d.dataset.id}; d.querySelectorAll('[data-k]').forEach(i => o[i.dataset.k] = i.value.trim()); return o; });
+if (members.some(m => !m.name && (m.doc || m.phone || m.relation))) return toast('Nhập họ tên cho người ở cùng (hoặc bấm ✕ để bỏ)');
 if (v('#gfIn') && v('#gfOut') && v('#gfOut') < v('#gfIn')) return toast('Ngày check out phải sau ngày check in');
 const btn = $('#gfSave'); btn.disabled = true; btn.textContent = 'Đang lưu…';
 try {
-const r = await call('khachLuu', {guest: {id: g.id || '', house: S.house, room: v('#gfRoom'), name: v('#gfName'), phone: v('#gfPhone'), doc: v('#gfDoc'), nation: v('#gfNation'), checkin: v('#gfIn'), checkout: v('#gfOut'), note: $('#gfNote').value}});
+const r = await call('khachLuu', {guest: {id: g.id || '', house: S.house, room: v('#gfRoom'), name: v('#gfName'), phone: v('#gfPhone'), doc: v('#gfDoc'), nation: v('#gfNation'), dob: v('#gfDob'), address: v('#gfAddr'), checkin: v('#gfIn'), checkout: v('#gfOut'), note: $('#gfNote').value, members: members.filter(m => m.name)}});
 putGuest(r); openGuest(r.id); toast('Đã lưu hồ sơ khách');
 } catch (e) { btn.disabled = false; btn.textContent = 'Lưu'; toast(String(e.message || e)); }
 };
@@ -2359,7 +2402,7 @@ c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
 return {data: c.toDataURL('image/jpeg', 0.85).split(',')[1], mime: 'image/jpeg', name: f.name.replace(/\.[^.]*$/, '') + '.jpg'};
 } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
 }
-function uploadGuestFiles(id, kind) {
+function uploadGuestFiles(id, kind, who) {
 const inp = document.createElement('input');
 inp.type = 'file'; inp.multiple = true; inp.accept = (FKIND.find(k => k[0] === kind) || [])[2] || '*';
 inp.onchange = async () => {
@@ -2373,7 +2416,7 @@ if (!o) {
 if (f.size > 15 * 1024 * 1024) { toast(f.name + ' quá lớn (tối đa 15 MB)'); continue; }
 o = {data: await fileB64(f), mime: f.type || 'application/octet-stream', name: f.name};
 }
-try { const g = await call('khachFile', Object.assign({id, kind}, o)); putGuest(g); }
+try { const g = await call('khachFile', Object.assign({id, kind, who: who || ''}, o)); putGuest(g); }
 catch (e) { toast(String(e.message || e)); return openGuest(id); }
 }
 openGuest(id); toast('Đã tải lên ' + files.length + ' file');
