@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612161704"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612161731"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -447,7 +447,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-i</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-k</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -1940,11 +1940,12 @@ box.innerHTML = `<div class="bar">
 <select id="rcSel">${S.rooms.map((r, i) => `<option value="${i}" ${i === S.rcIndex ? 'selected' : ''}>${esc(roomName(r, i))}${r.TEN_KHACH ? ' – ' + esc(r.TEN_KHACH) : ''}</option>`).join('')}</select>
 <button data-rcnav="-1" title="Phòng trước">◀</button><button data-rcnav="1" title="Phòng sau">▶</button>
 <select id="rcFmt" title="Định dạng ảnh" style="min-width:0">${['png', 'jpg'].map(f => `<option value="${f}" ${f === imgFmt() ? 'selected' : ''}>Ảnh ${f.toUpperCase()}</option>`).join('')}</select>
-<button class="pri" data-rcact="image">🖼 Tải ảnh phiếu này</button>
-<button data-rcact="all">🖼 Tải ảnh tất cả ${S.rooms.length} phiếu</button>
-<button data-rcact="copy">📋 Sao chép gửi Zalo</button></div>
+<button class="pri" data-rcact="share" title="Mở bảng ứng dụng, chọn Zalo rồi chọn người nhận">📤 Chia sẻ</button>
+<button data-rcact="image">🖼 Tải ảnh phiếu này</button>
+<button data-rcact="all">🖼 Tải ảnh tất cả ${S.rooms.length} phiếu</button></div>
 ${groupBarHTML()}
 <div id="rcPreview">${receiptHTML(S.rooms[S.rcIndex])}</div>${bankFormHTML()}`;
+setTimeout(prepShare, 300);
 }
 function groupBarHTML() {
 const g = receiptGroups();
@@ -1956,6 +1957,7 @@ ${g.rest.length ? `<button data-rcg="rest">🧾 Phiếu dài hạn (${g.rest.len
 }
 function refreshReceiptPreview() {
 const p = $('#rcPreview'); if (p && S.rooms[S.rcIndex]) p.innerHTML = receiptHTML(S.rooms[S.rcIndex]);
+clearTimeout(prepShare.t); prepShare.t = setTimeout(prepShare, 600);
 const nd = $('#ndPreview'); if (nd) nd.textContent = transferContent(sampleRoom());
 }
 const imgFmt = () => lsGet('chdv_imgfmt') === 'jpg' ? 'jpg' : 'png';
@@ -1990,7 +1992,33 @@ return imgFmt() === 'jpg' ? canvas.toDataURL('image/jpeg', 0.92) : canvas.toData
 } finally { wrap.remove(); }
 }
 const openReceiptImage = (r, i) => openImage(() => receiptImage(r), receiptFileName(r, i));
-async function openImage(make, name) {
+const canShareFiles = () => !!(navigator.canShare && navigator.share);
+async function urlFile(url, name) { const bl = await (await fetch(url)).blob(); return new File([bl], name, {type: bl.type}); }
+async function shareFiles(files) {
+if (!canShareFiles() || !navigator.canShare({files})) return false;
+try { await navigator.share({files}); return true; }
+catch (e) { return !!(e && e.name === 'AbortError'); }
+}
+const RC_SHARE = {key: '', file: null, busy: null};
+function prepShare() {
+const r = S.rooms[S.rcIndex]; if (!r || !canShareFiles()) return;
+const key = imgFmt() + receiptHTML(r);
+if (RC_SHARE.key === key && (RC_SHARE.file || RC_SHARE.busy)) return RC_SHARE.busy;
+RC_SHARE.key = key; RC_SHARE.file = null;
+const name = receiptFileName(r, S.rcIndex);
+const job = RC_SHARE.busy = receiptImage(r).then(url => urlFile(url, name)).then(f => { if (RC_SHARE.key === key) RC_SHARE.file = f; return f; })
+.catch(() => null).finally(() => { if (RC_SHARE.busy === job) RC_SHARE.busy = null; });
+return job;
+}
+async function shareReceipt() {
+const r = S.rooms[S.rcIndex]; if (!r) return;
+const key = imgFmt() + receiptHTML(r), name = receiptFileName(r, S.rcIndex);
+if (!canShareFiles()) { toast('Máy / trình duyệt này chưa hỗ trợ chia sẻ – bấm Tải ảnh rồi gửi trong Zalo'); return openReceiptImage(r, S.rcIndex); }
+let file = RC_SHARE.key === key ? RC_SHARE.file : null;
+if (!file) { toast('Đang tạo ảnh…'); prepShare(); file = await RC_SHARE.busy; }
+if (!file) return toast('Chưa tạo được ảnh phiếu thu');
+if (!(await shareFiles([file]))) openImage(() => URL.createObjectURL(file), name);
+}async function openImage(make, name) {
 toast('Đang tạo ảnh…');
 let url;
 try { url = await make(); }
@@ -1998,15 +2026,10 @@ catch (e) { toast('Chưa tạo được ảnh: ' + (e.message || e)); return; }
 const type = imgFmt() === 'jpg' ? 'image/jpeg' : 'image/png';
 modal(`<h3>🖼 Ảnh phiếu thu (${imgFmt().toUpperCase()})</h3>
 <img src="${url}" alt="Phiếu thu" style="width:100%;border:1px solid var(--line);border-radius:8px">
-<p class="mut">Trên điện thoại: có thể giữ ngón tay vào ảnh rồi chọn Lưu ảnh, sau đó gửi qua Zalo.</p>
-<div class="btns"><button onclick="closeModal()">Đóng</button><button id="riShare" hidden>📤 Chia sẻ</button><a id="riDown" href="${url}" download="${esc(name)}" target="_self"><button class="pri" type="button">⬇ Tải ảnh về</button></a></div>`, async b => {
-try {
-const file = new File([await (await fetch(url)).blob()], name, {type});
-if (!navigator.canShare || !navigator.canShare({files: [file]})) return;
-const sh = b.querySelector('#riShare');
-sh.hidden = false;
-sh.onclick = () => navigator.share({files: [file]}).catch(() => {});
-} catch (e) {}
+<p class="mut">Bấm 📤 Chia sẻ → chọn Zalo → chọn người nhận.</p>
+<div class="btns"><button onclick="closeModal()">Đóng</button><a id="riDown" href="${url}" download="${esc(name)}" target="_self"><button type="button">⬇ Tải ảnh về</button></a>${canShareFiles() ? '<button class="pri" id="riShare">📤 Chia sẻ</button>' : ''}</div>`, async b => {
+const file = await urlFile(url, name), sh = b.querySelector('#riShare');
+if (sh) sh.onclick = async () => { if (!(await shareFiles([file]))) toast('Máy này chưa cho chia sẻ ảnh – bấm ⬇ Tải ảnh về rồi gửi trong Zalo'); };
 });
 }
 async function openAllReceiptImages(idx, title) {
@@ -2023,7 +2046,9 @@ modal(`<h3>🖼 Ảnh phiếu thu${title ? ' ' + esc(title) : ''} – ${idx.leng
 ${items.map(x => `<a href="${x.url}" download="${esc(x.name)}" target="_self" class="riAll" style="text-decoration:none;color:inherit;text-align:center;font-size:12px">
 <img src="${x.url}" alt="" style="width:100%;border:1px solid var(--line);border-radius:6px"><br>${esc(x.label)}</a>`).join('')}</div>
 <p class="mut">Bấm vào từng ảnh để tải riêng. “Tải hết” sẽ tải lần lượt; trình duyệt có thể hỏi cho phép tải nhiều tệp – chọn Cho phép.</p>
-<div class="btns"><button onclick="closeModal()">Đóng</button><button class="pri" id="riAllBtn">⬇ Tải hết ${items.length} ảnh</button></div>`, b => {
+<div class="btns"><button onclick="closeModal()">Đóng</button><button id="riAllBtn">⬇ Tải hết ${items.length} ảnh</button>${canShareFiles() ? `<button class="pri" id="riAllShare">📤 Chia sẻ cả ${items.length} ảnh</button>` : ''}</div>`, b => {
+const sa = b.querySelector('#riAllShare');
+if (sa) sa.onclick = async () => { if (!(await shareFiles(await Promise.all(items.map(x => urlFile(x.url, x.name)))))) toast('Máy này chưa cho chia sẻ nhiều ảnh – bấm ⬇ Tải hết rồi gửi trong Zalo'); };
 b.querySelector('#riAllBtn').onclick = async () => {
 for (const a of b.querySelectorAll('a.riAll')) { a.click(); await sleep(400); }
 toast('Đã tải ' + items.length + ' ảnh');
@@ -2043,7 +2068,7 @@ const rcb = $('#rcBox');
 rcb.addEventListener('change', e => {
 const el = e.target;
 if (el.id === 'rcSel') { S.rcIndex = +el.value; refreshReceiptPreview(); }
-else if (el.id === 'rcFmt') lsSet('chdv_imgfmt', el.value);
+else if (el.id === 'rcFmt') { lsSet('chdv_imgfmt', el.value); prepShare(); }
 else if (el.dataset.bk === 'qr_on') { S.bank.qr_on = el.checked; renderReceipt(); markDirty(); }
 else if (el.dataset.bk === 'qr_ma' || el.dataset.bk === 'so_tk') renderReceipt();
 });
@@ -2067,17 +2092,13 @@ return;
 }
 if (b.dataset.rcnav) { S.rcIndex = (S.rcIndex + +b.dataset.rcnav + S.rooms.length) % S.rooms.length; $('#rcSel').value = S.rcIndex; refreshReceiptPreview(); }
 else if (b.dataset.rcact === 'image') openReceiptImage(S.rooms[S.rcIndex], S.rcIndex);
+else if (b.dataset.rcact === 'share') shareReceipt();
 else if (b.dataset.rcact === 'all') openAllReceiptImages();
 else if (b.dataset.rcg) {
 const g = receiptGroups(), k = b.dataset.rcg, fname = n => 'Phieu-thu-' + noAccent(n).replace(/[^A-Za-z0-9]+/g, '-') + '-' + S.month + '.' + imgFmt();
 if (k === 'hl') openImage(() => htmlToImage(groupReceiptHTML(g.hl, true), 760), fname(g.hl.name));
 else if (k === 'rest') openAllReceiptImages(g.rest.map(x => x.i), 'dài hạn');
 else { const m = g.merged[+k.slice(1)]; openImage(() => htmlToImage(groupReceiptHTML(m, false), 760), fname(m.name + '-gop')); }
-}
-else if (b.dataset.rcact === 'copy') {
-const t = receiptText(S.rooms[S.rcIndex]);
-if (await copyText(t)) toast('Đã sao chép – dán vào Zalo / tin nhắn để gửi khách');
-else modal(`<h3>Sao chép phiếu thu</h3><p class="mut">Giữ ngón tay / bôi đen để sao chép:</p><textarea style="width:100%;height:300px;font:13px/1.5 monospace">${esc(t)}</textarea><div class="btns"><button onclick="closeModal()">Đóng</button></div>`);
 }
 });
 
