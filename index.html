@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612161633"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612161650"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -440,7 +440,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-e</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-f</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -2499,7 +2499,7 @@ const t = s => String(s || '').trim();
 const has = (s, words) => words.some(w => hdKey(s).indexOf(w) === 0);
 const so = t(info.soNha), du = t(info.duong), ph = t(info.phuong), tp = t(info.tp);
 return {
-soNha: so && !has(so, ['so ', 'so nha']) ? 'Số ' + so : so,
+soNha: !so ? '' : 'Số nhà ' + (has(so, ['so nha']) ? so.replace(/^\S+\s+\S+\s*/, '') : has(so, ['so ']) ? so.replace(/^\S+\s+/, '') : so),
 duong: du && !has(du, ['duong', 'd.', 'pho ', 'ql', 'quoc lo', 'tinh lo', 'hem', 'ngo ', 'kiet']) ? 'đường ' + du : du,
 phuong: ph && !has(ph, ['phuong', 'p.', 'p ', 'xa ', 'thi tran', 'dac khu']) ? 'phường ' + ph : ph,
 tp: tp && !has(tp, ['tp', 'thanh pho', 'tinh ']) ? 'TP. ' + tp : tp
@@ -2634,7 +2634,7 @@ const own = isOwner(), cai = can('caidat'), i = d.info || {};
 const tplRow = (t, label, which, mayEdit) => `<div class="gkind"><div class="gkh"><b>${label}</b>${mayEdit ? `<button class="sm" data-tup="${which}">⬆ ${t ? 'Thay mẫu' : 'Tải mẫu lên'}</button>` : ''}</div>
 ${t ? `<div class="gfile"><button class="lnk" data-tdl="${which}">📄 ${esc(t.name)}</button><span class="mut">${esc(t.at)}${t.by ? ' · ' + esc(t.by) : ''}</span>${mayEdit ? `<button class="sm danger" data-trm="${which}">✕</button>` : ''}</div>` : '<div class="mut">Chưa có</div>'}</div>`;
 modal(`<h3>📄 Hợp đồng mẫu · ${esc(S.house)}</h3>
-<h4 class="gsec">Địa chỉ nhà (điền vào hợp đồng)</h4><p class="mut">Chỉ cần gõ tên. Vào hợp đồng app tự thêm chữ đầu: <i>Số 382/27, đường Nguyễn Thị Minh Khai, phường Bàn Cờ, TP. Hồ Chí Minh</i>.</p>
+<h4 class="gsec">Địa chỉ nhà (điền vào hợp đồng)</h4><p class="mut">Chỉ cần gõ tên. Vào hợp đồng app tự thêm chữ đầu: <i>Số nhà 382/27, đường Nguyễn Thị Minh Khai, phường Bàn Cờ, TP. Hồ Chí Minh</i>.</p>
 <div class="gform">
 <label>Số nhà<input id="hnSo" value="${esc(i.soNha)}" placeholder="VD: 382/27" ${cai ? '' : 'disabled'}></label>
 <label>Đường<input id="hnDuong" value="${esc(i.duong)}" placeholder="Chỉ gõ tên, VD: Nguyễn Thị Minh Khai" ${cai ? '' : 'disabled'}></label>
