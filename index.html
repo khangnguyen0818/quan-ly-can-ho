@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612151758"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612161633"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -440,7 +440,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-d</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-e</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -923,6 +923,42 @@ renderAll();
 renderNhac();
 setStatus('saved');
 if (addedPaid) markDirty();
+}
+function markOldPaid() {
+const cur = new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0');
+const houses = isOwner() ? housesOf() : [S.house];
+const todo = h => monthsOf(h).filter(m => m < cur);
+modal(`<h3>✅ Đánh dấu đã thanh toán các tháng cũ</h3>
+<p>Tick <b>ĐÃ TT</b> cho tất cả phòng chưa tick (có tiền phải thu) của các tháng <b>trước ${mLabel(cur)}</b>. Tháng hiện tại giữ nguyên.</p>
+${houses.length > 1 ? `<label class="chk"><input type="radio" name="mpS" value="one" checked> Chỉ nhà ${esc(S.house)} (${todo(S.house).length} tháng)</label>
+<label class="chk"><input type="radio" name="mpS" value="all"> Tất cả ${houses.length} nhà (${houses.reduce((n, h) => n + todo(h).length, 0)} tháng)</label>` : `<p class="mut">${esc(S.house)}: ${todo(S.house).length} tháng cũ.</p>`}
+<div class="btns"><button onclick="closeModal()">Hủy</button><button class="pri" id="mpGo">Tiếp tục</button></div>`, b => {
+b.querySelector('#mpGo').onclick = () => {
+const all = b.querySelector('input[name=mpS]:checked'), list = all && all.value === 'all' ? houses : [S.house];
+askPaidPw('Xác nhận đánh dấu đã thanh toán hàng loạt.', () => runMarkOldPaid(list, todo));
+};
+});
+}
+async function runMarkOldPaid(houses, todo) {
+await flush();
+const back = {house: S.house, month: S.month};
+let months = 0, rooms = 0, skip = 0;
+try {
+for (const h of houses) for (const m of todo(h)) {
+showBusy('Đang đánh dấu ' + h + ' – ' + mLabel(m) + '…');
+await loadMonth(h, m, true);
+if (S.house !== h || S.month !== m) { skip++; continue; }
+const pc = S.columns.find(c => c.type === 'check');
+if (!pc || !can('tick')) { skip++; continue; }
+const hasTotal = S.columns.some(c => c.key === 'TONG_THU');
+let n = 0;
+S.rooms.forEach(r => { if (!r[pc.key] && (!hasTotal || num(r.TONG_THU) > 0)) { r[pc.key] = true; n++; } });
+if (n) { S.dirty = true; await save(); await flush(); if (S.dirty) throw new Error('Không lưu được ' + h + ' – ' + mLabel(m)); months++; rooms += n; }
+}
+} catch (e) { hideBusy(); toast(String(e.message || e)); }
+hideBusy();
+if (back.month) await loadMonth(back.house, back.month);
+modal(`<h3>✅ Xong</h3><p>Đã tick <b>${rooms}</b> phòng trong <b>${months}</b> tháng.${skip ? ` Bỏ qua ${skip} tháng (không có cột ĐÃ TT hoặc bạn không có quyền tick).` : ''}</p><div class="btns"><button class="pri" onclick="closeModal()">Đóng</button></div>`);
 }
 function ensurePaidCol() {
 if (S.columns.some(c => c.type === 'check') || S.bank.paidColAdded) return false;
@@ -2116,6 +2152,7 @@ ${chipsHTML()}
 <p class="mut">${ONLINE ? 'Dữ liệu lưu trên Google Sheet. Thêm nhân viên và giao việc: bấm nút 👤 tên bạn ở đầu trang.' : 'Chế độ thử – dữ liệu lưu trên trình duyệt này.'}</p>
 ${S.columns.some(c => c.type === 'check') ? `<div class="bar"><label class="mut" style="display:flex;align-items:center;gap:6px">🔒 Mật khẩu tick ĐÃ TT <input data-mk value="${esc((S.bank && S.bank.mk_tt) || '')}" placeholder="${PW_MAC_DINH}" inputmode="numeric" style="width:90px;border:1px solid var(--line);border-radius:6px;padding:5px 7px"></label>
 <span class="mut">Để trống = ${PW_MAC_DINH} (dùng chung mọi nhà). Mật khẩu chỉ để chống chạm nhầm.</span></div>` : ''}
+${S.columns.some(c => c.type === 'check') && can('tick') ? '<div class="bar"><button onclick="markOldPaid()">✅ Đánh dấu đã thanh toán các tháng cũ</button></div>' : ''}
 <div class="bar"><button onclick="exportExcel()">📤 Xuất Excel</button><button onclick="flush().then(()=>loadMonth(S.house, S.month))">⟳ Tải lại</button><button class="danger" onclick="deleteMonth()">🗑 Xóa ${mLabel(S.month)}</button></div></div>`;
 }
 const sb = $('#setBox');
@@ -2186,7 +2223,7 @@ S.params.push(p); fcache = {}; renderSettings(); markDirty(); closeModal(); toas
 }
 
 const G = {house: null, list: [], loading: false, filter: 'o', q: ''};
-const FKIND = [['hopdong', '📄 Hợp đồng', '.doc,.docx,.pdf,image/*'], ['cccd', '🪪 CCCD', 'image/*,.pdf'], ['passport', '🛂 Passport', 'image/*,.pdf'], ['visa', '✈️ Visa', 'image/*,.pdf'], ['khac', '📎 Giấy tờ khác', '*']];
+const FKIND = [['hopdong', '📄 Hợp đồng', '.doc,.docx,.pdf,image/*'], ['phuluc', '📑 Phụ lục', '.doc,.docx,.pdf,image/*'], ['cccd', '🪪 CCCD', 'image/*,.pdf'], ['passport', '🛂 Passport', 'image/*,.pdf'], ['visa', '✈️ Visa', 'image/*,.pdf'], ['khac', '📎 Giấy tờ khác', '*']];
 const viD = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '—';
 function leftTag(g) {
 if (g.status === 'di') return '<span class="gt gt-di">Đã trả phòng</span>';
@@ -2290,7 +2327,7 @@ ${edit && g.status !== 'di' ? '<div class="btns" style="justify-content:flex-sta
 ${edit && g.status === 'di' ? '<div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="gEdit">✏️ Sửa thông tin</button><button id="gBack">↩ Khách ở lại (bỏ trả phòng)</button></div>' : ''}
 ${(() => {
 const kindBox = (k, who) => {
-const fs = g.files.filter(f => f.kind === k[0] && (k[0] === 'hopdong' || (f.who || '') === who));
+const fs = g.files.filter(f => f.kind === k[0] && (k[0] === 'hopdong' || k[0] === 'phuluc' || (f.who || '') === who));
 return `<div class="gkind"><div class="gkh"><b>${k[1]}</b>${edit ? `<button class="sm" data-up="${k[0]}" data-who="${esc(who)}">⬆ Tải lên</button>` : ''}</div>
 ${fs.map(f => `<div class="gfile"><button class="lnk" data-view="${esc(f.id)}">${/^image/.test(f.mime) ? '🖼' : '📄'} ${esc(f.name)}</button><span class="mut">${esc(f.at)}${f.by ? ' · ' + esc(f.by) : ''}</span>${edit ? `<button class="sm danger" data-rmf="${esc(f.id)}">✕</button>` : ''}</div>`).join('') || '<div class="mut">Chưa có</div>'}</div>`;
 };
@@ -2298,11 +2335,11 @@ const mem = g.members || [];
 const people = [{id: '', name: g.name, rel: 'Người thuê chính'}].concat(mem.map(m => ({id: m.id, name: m.name, rel: m.relation || 'Người ở cùng',
 info: [m.dob ? 'Sinh ' + viD(m.dob) : '', m.doc ? 'Số giấy tờ ' + m.doc : '', m.docDate ? 'cấp ' + viD(m.docDate) : '', m.docPlace ? 'tại ' + m.docPlace : '', m.nation, m.phone ? '📞 ' + m.phone : '',
 m.visa || m.visaExp ? 'Visa ' + (m.visa || '') + (m.visaExp ? ' hạn ' + viD(m.visaExp) : '') : ''].filter(Boolean).join(' · ')})));
-return `<h4 class="gsec">Hợp đồng</h4>${edit ? '<button class="pri" id="gMakeHD" style="margin:6px 0">📄 Tạo hợp đồng từ mẫu</button>' : ''}${kindBox(FKIND[0], '')}
+return `<h4 class="gsec">Hợp đồng</h4>${edit ? '<div class="gq" style="margin:6px 0"><button class="pri" id="gMakeHD">📄 Tạo hợp đồng từ mẫu</button>' + (g.history.length ? '<button id="gMakePL">📑 Tạo phụ lục gia hạn lần ' + g.history.length + '</button>' : '') + '</div>' : ''}${kindBox(FKIND[0], '')}${kindBox(FKIND[1], '')}
 <h4 class="gsec">Giấy tờ từng người (${people.length} người)</h4>
 ${people.map(pp => `<div class="gperson"><div class="gph"><b>${esc(pp.name)}</b> <span class="tagk">${esc(pp.rel)}</span></div>
 ${pp.info ? `<div class="mut">${esc(pp.info)}</div>` : ''}
-${FKIND.slice(1).map(k => kindBox(k, pp.id)).join('')}</div>`).join('')}`;
+${FKIND.filter(k => k[0] !== 'hopdong' && k[0] !== 'phuluc').map(k => kindBox(k, pp.id)).join('')}</div>`).join('')}`;
 })()}
 ${g.history.length ? `<h4 class="gsec">Lịch sử gia hạn</h4>${g.history.slice().reverse().map(h => `<div class="mut">${esc(h.at)} · ${esc(h.by)}: ${viD(h.from)} → <b>${viD(h.to)}</b>${h.note ? ' · ' + esc(h.note) : ''}</div>`).join('')}` : ''}
 <div class="btns">${edit ? '<button class="danger" id="gDel" style="margin-right:auto">🗑 Xóa hồ sơ</button>' : ''}<button onclick="closeModal()">Đóng</button></div>
@@ -2311,6 +2348,7 @@ const on = (s, f) => { const x = b.querySelector(s); if (x) x.onclick = f; };
 on('#gExt', () => openExtend(g));
 on('#gEdit', () => openGuestForm(g));
 on('#gMakeHD', () => taoHopDong(g));
+on('#gMakePL', () => taoHopDong(g, 'pl'));
 on('#gOut', async () => { if (!confirm('Đánh dấu ' + g.room + ' ' + g.name + ' đã trả phòng?')) return; await gCall('khachTraPhong', {id: g.id}, 'Đã đánh dấu trả phòng'); });
 on('#gBack', async () => { await gCall('khachTraPhong', {id: g.id, undo: true}, 'Khách đang ở lại'); });
 on('#gDel', async () => {
@@ -2412,14 +2450,17 @@ modal(`<h3>⏩ Gia hạn – ${esc(g.room)} ${esc(g.name)}</h3>
 <p>Check out hiện tại: <b>${viD(g.checkout)}</b> ${leftTag(g)}</p>
 <div class="gq" style="margin:8px 0">${[1, 3, 6, 12].map(n => `<button type="button" data-add="${n}">+${n} tháng</button>`).join('')}</div>
 <div class="gform"><label>Ngày check out mới<input id="geTo" type="date" value="${addMonths(base, 6)}"></label>
-<label>Ghi chú<input id="geNote" placeholder="VD: ký phụ lục, giá mới 8tr"></label></div>
-<p class="mut">Gia hạn xong có thể tải hợp đồng / phụ lục mới ở mục 📄 Hợp đồng.</p>
+<label>Giá thuê mới / tháng <span class="mut">(để trống = giữ ${g.rent ? fmt(g.rent) : 'giá cũ'})</span><input id="geRent" inputmode="numeric" placeholder="VD: 8.500.000"></label>
+<label class="gwide">Ghi chú<input id="geNote" placeholder="VD: khách xin giữ giá cũ"></label></div>
+<label class="chk"><input type="checkbox" id="gePL" checked> Tạo luôn phụ lục gia hạn (file Word, lưu vào mục 📑 Phụ lục)</label>
 <div class="btns"><button onclick="openGuest('${esc(g.id)}')">Hủy</button><button class="pri" id="geSave">Gia hạn</button></div>`, b => {
 b.querySelectorAll('[data-add]').forEach(x => x.onclick = () => { $('#geTo').value = addMonths(base, +x.dataset.add); });
 $('#geSave').onclick = async () => {
 const to = $('#geTo').value; if (!to) return toast('Chọn ngày check out mới');
 $('#geSave').disabled = true;
-await gCall('khachGiaHan', {id: g.id, to, note: $('#geNote').value.trim()}, 'Đã gia hạn tới ' + viD(to));
+const mkPL = $('#gePL').checked;
+const ng = await gCall('khachGiaHan', {id: g.id, to, note: $('#geNote').value.trim(), rent: $('#geRent').value.replace(/[^0-9]/g, '')}, 'Đã gia hạn tới ' + viD(to));
+if (ng && mkPL) taoHopDong(ng, 'pl');
 };
 });
 }
@@ -2432,6 +2473,9 @@ const HD_FIELDS = [
 ['Giá điện', 'đ/kWh, theo nhà'], ['Chỉ số điện', 'Số điện lúc nhận phòng'], ['Giá nước', 'đ/người/tháng, theo nhà'], ['Phí dịch vụ', 'đ/phòng/tháng, theo nhà'],
 ['Số xe miễn phí', 'Theo nhà, VD 2'], ['Giá xe', 'Xe tiếp theo, đ/xe/tháng'], ['Số lượng xe', 'Đếm từ biển số'], ['Biển số xe', 'Tất cả biển số, cách dấu phẩy'], ['BKS 1', 'Biển số xe thứ 1 (có BKS 1 … BKS 8)'],
 ['Nội thất', 'Danh sách nội thất bàn giao của nhà, mỗi món 1 dòng'],
+['Số hợp đồng', 'Phụ lục: số hợp đồng gốc, VD P302/2026/HĐTCH'], ['Ngày hợp đồng', 'Phụ lục: ngày bắt đầu hợp đồng gốc (check in)'], ['Số phụ lục', 'Phụ lục: lần gia hạn thứ mấy, VD 01'],
+['Ngày hết hạn cũ', 'Phụ lục: ngày check out trước khi gia hạn'], ['Ngày bắt đầu gia hạn', 'Phụ lục: ngày kế tiếp ngày hết hạn cũ'], ['Ngày hết hạn mới', 'Phụ lục: ngày check out mới'],
+['Thời hạn gia hạn', 'Phụ lục: VD 6 tháng'], ['Giá thuê cũ', 'Phụ lục'], ['Giá thuê mới', 'Phụ lục: giá sau gia hạn (không đổi thì bằng giá cũ)'], ['Giá thuê mới bằng chữ', 'Phụ lục'], ['Ghi chú gia hạn', 'Phụ lục'],
 ['Người ở cùng', 'Danh sách, mỗi người 1 dòng'], ['Tất cả người ở', 'Người thuê chính + người ở cùng, mỗi người 1 dòng'], ['Danh sách người ở', 'Mỗi người 1 dòng: tên, CCCD, SĐT'], ['Số người ở', ''],
 ['Người 1', 'Tên người thứ 1 (người thuê chính); có Người 1 … Người 8'], ['CCCD 1', 'Số CCCD người thứ 1; có CCCD 1 … CCCD 8'], ['SĐT 1', 'SĐT người thứ 1; có SĐT 1 … SĐT 8'],
 ['Ngày làm hợp đồng', 'Hôm nay, dd/mm/yyyy'], ['Ngày', 'Ngày hôm nay'], ['Tháng', 'Tháng hiện tại'], ['Năm', 'Năm hiện tại']
@@ -2450,9 +2494,21 @@ const z = new Date(x); z.setMonth(z.getMonth() + m);
 const d = Math.round((y - z) / 864e5);
 return (m > 0 ? m + ' tháng' : '') + (d > 0 ? (m > 0 ? ' ' : '') + d + ' ngày' : '') || '0 ngày';
 }
+function addrParts(info) {
+const t = s => String(s || '').trim();
+const has = (s, words) => words.some(w => hdKey(s).indexOf(w) === 0);
+const so = t(info.soNha), du = t(info.duong), ph = t(info.phuong), tp = t(info.tp);
+return {
+soNha: so && !has(so, ['so ', 'so nha']) ? 'Số ' + so : so,
+duong: du && !has(du, ['duong', 'd.', 'pho ', 'ql', 'quoc lo', 'tinh lo', 'hem', 'ngo ', 'kiet']) ? 'đường ' + du : du,
+phuong: ph && !has(ph, ['phuong', 'p.', 'p ', 'xa ', 'thi tran', 'dac khu']) ? 'phường ' + ph : ph,
+tp: tp && !has(tp, ['tp', 'thanh pho', 'tinh ']) ? 'TP. ' + tp : tp
+};
+}
 function hdValues(g, info) {
 const t = new Date(), p2 = n => String(n).padStart(2, '0');
-const addr = [info.soNha, info.duong, info.phuong, info.tp].filter(Boolean).join(', ');
+const ap = addrParts(info);
+const addr = [ap.soNha, ap.duong, ap.phuong, ap.tp].filter(Boolean).join(', ');
 const mem = g.members || [];
 const line = (m, i) => (i + 1) + '. ' + m.name + (m.relation ? ' (' + m.relation + ')' : '') + (m.dob ? ', sinh ngày ' + viD(m.dob) : '') + (m.doc ? ', số CCCD / passport: ' + m.doc : '')
 + (m.docDate ? ', cấp ngày ' + viD(m.docDate) : '') + (m.docPlace ? ' tại ' + m.docPlace : '') + (m.nation ? ', quốc tịch: ' + m.nation : '')
@@ -2462,7 +2518,7 @@ const all = [main].concat(mem);
 const plates = String(g.plates || '').replace(/[;\n]/g, ',').split(',').map(s => s.trim()).filter(Boolean);
 const items = info.noiThat || [];
 const v = {
-'ten nha': S.house, 'so nha': info.soNha, 'duong': info.duong, 'phuong': info.phuong, 'thanh pho': info.tp, 'dia chi nha': addr,
+'ten nha': S.house, 'so nha': ap.soNha, 'duong': ap.duong, 'phuong': ap.phuong, 'thanh pho': ap.tp, 'dia chi nha': addr,
 'phong': g.room, 'ten khach': g.name, 'ngay sinh': g.dob ? viD(g.dob) : '', 'so cccd': g.doc, 'quoc tich': g.nation, 'dien thoai': g.phone, 'dia chi khach': g.address,
 'ngay check in': g.checkin ? viD(g.checkin) : '', 'ngay check out': g.checkout ? viD(g.checkout) : '', 'so thang': soThang(g.checkin, g.checkout),
 'gia thue': vnMoney(g.rent), 'gia thue bang chu': g.rent ? docSo(g.rent) : '', 'tien coc': vnMoney(g.deposit), 'tien coc bang chu': g.deposit ? docSo(g.deposit) : '',
@@ -2476,6 +2532,15 @@ const v = {
 'noi that': items.map((s, i) => (i + 1) + '. ' + s).join('\n'),
 'ngay lam hop dong': p2(t.getDate()) + '/' + p2(t.getMonth() + 1) + '/' + t.getFullYear(), 'ngay': p2(t.getDate()), 'thang': p2(t.getMonth() + 1), 'nam': String(t.getFullYear())
 };
+const h = (g.history || [])[(g.history || []).length - 1] || {};
+const nextDay = s => { if (!s) return ''; const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const rentNew = h.rentNew || g.rent, rentOld = h.rentOld != null && h.rentOld !== '' ? h.rentOld : g.rent;
+Object.assign(v, {
+'so hop dong': g.room + '/' + (g.checkin ? g.checkin.slice(0, 4) : t.getFullYear()) + '/HĐTCH', 'ngay hop dong': g.checkin ? viD(g.checkin) : '',
+'so phu luc': p2((g.history || []).length), 'ngay het han cu': h.from ? viD(h.from) : '', 'ngay bat dau gia han': h.from ? viD(nextDay(h.from)) : '',
+'ngay het han moi': h.to ? viD(h.to) : (g.checkout ? viD(g.checkout) : ''), 'thoi han gia han': h.from && h.to ? soThang(h.from, h.to) : '',
+'gia thue cu': vnMoney(rentOld), 'gia thue moi': vnMoney(rentNew), 'gia thue moi bang chu': rentNew ? docSo(rentNew) : '', 'ghi chu gia han': h.note || ''
+});
 for (let i = 1; i <= 8; i++) {
 const m = all[i - 1] || {};
 v['nguoi ' + i] = m.name || ''; v['cccd ' + i] = m.doc || ''; v['sdt ' + i] = m.phone || ''; v['bks ' + i] = plates[i - 1] || '';
@@ -2536,23 +2601,25 @@ function saveBlob(blob, name) {
 const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
 document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
-async function taoHopDong(g) {
-showBusy('Đang tạo hợp đồng…');
+async function taoHopDong(g, type) {
+const pl = type === 'pl', loai = pl ? 'phụ lục' : 'hợp đồng';
+if (pl && !(g.history || []).length) return toast('Khách chưa gia hạn lần nào.');
+showBusy('Đang tạo ' + loai + '…');
 try {
-const m = await call('layMau', {house: S.house});
+const m = await call('layMau', {house: S.house, type: pl ? 'pl' : ''});
 const vals = hdValues(g, m.info || {});
 const r = await fillDocx(m.data, vals);
-const name = ('Hop dong ' + g.room + ' ' + g.name + ' ' + todayISO()).replace(/[:*?"<>|]/g, '_').split('/').join('-').split(String.fromCharCode(92)).join('-') + '.docx';
+const name = ((pl ? 'Phu luc ' + String(g.history.length).padStart(2, '0') + ' ' : 'Hop dong ') + g.room + ' ' + g.name + ' ' + todayISO()).replace(/[:*?"<>|]/g, '_').split('/').join('-').split(String.fromCharCode(92)).join('-') + '.docx';
 const data = await blobB64(r.blob);
-const ng = await call('khachFile', {id: g.id, kind: 'hopdong', who: '', name, mime: r.blob.type, data});
+const ng = await call('khachFile', {id: g.id, kind: pl ? 'phuluc' : 'hopdong', who: '', name, mime: r.blob.type, data});
 putGuest(ng); hideBusy(); openGuest(ng.id);
 const empty = r.used.filter(k => !vals[k] && !/ [0-9]$/.test(k));
 const hd = HD_FIELDS.reduce((o, f) => (o[hdKey(f[0])] = f[0], o), {});
-modal(`<h3>✅ Đã tạo hợp đồng</h3>
-<p>File <b>${esc(name)}</b> đã lưu vào mục Hợp đồng của ${esc(g.room)}.</p>
-${empty.length ? `<p>⚠️ Còn trống (để dấu ……… trong hợp đồng): <b>${empty.map(k => esc(hd[k] || k)).join(', ')}</b>. Bấm ✏️ Sửa thông tin để nhập rồi tạo lại.</p>` : ''}
+modal(`<h3>✅ Đã tạo ${loai}</h3>
+<p>File <b>${esc(name)}</b> đã lưu vào mục ${pl ? 'Phụ lục' : 'Hợp đồng'} của ${esc(g.room)}.</p>
+${empty.length ? `<p>⚠️ Còn trống (để dấu ……… trong file): <b>${empty.map(k => esc(hd[k] || k)).join(', ')}</b>. Bấm ✏️ Sửa thông tin để nhập rồi tạo lại.</p>` : ''}
 ${r.unknown.length ? `<p>⚠️ App không hiểu các ô: <b>${r.unknown.map(esc).join(', ')}</b> (giữ nguyên trong file). Xem tên ô đúng ở nút 📄 Hợp đồng mẫu.</p>` : ''}
-${!r.used.length ? '<p>⚠️ File mẫu chưa có ô nào dạng {Tên khách}, nên hợp đồng giống hệt mẫu.</p>' : ''}
+${!r.used.length ? '<p>⚠️ File mẫu chưa có ô nào dạng {Tên khách}, nên file tạo ra giống hệt mẫu.</p>' : ''}
 <div class="btns"><button onclick="openGuest('${esc(g.id)}')">Đóng</button><button class="pri" id="hdDown">⬇ Tải file Word về máy</button></div>`, () => {
 $('#hdDown').onclick = () => saveBlob(r.blob, name);
 });
@@ -2567,12 +2634,12 @@ const own = isOwner(), cai = can('caidat'), i = d.info || {};
 const tplRow = (t, label, which, mayEdit) => `<div class="gkind"><div class="gkh"><b>${label}</b>${mayEdit ? `<button class="sm" data-tup="${which}">⬆ ${t ? 'Thay mẫu' : 'Tải mẫu lên'}</button>` : ''}</div>
 ${t ? `<div class="gfile"><button class="lnk" data-tdl="${which}">📄 ${esc(t.name)}</button><span class="mut">${esc(t.at)}${t.by ? ' · ' + esc(t.by) : ''}</span>${mayEdit ? `<button class="sm danger" data-trm="${which}">✕</button>` : ''}</div>` : '<div class="mut">Chưa có</div>'}</div>`;
 modal(`<h3>📄 Hợp đồng mẫu · ${esc(S.house)}</h3>
-<h4 class="gsec">Địa chỉ nhà (điền vào hợp đồng)</h4>
+<h4 class="gsec">Địa chỉ nhà (điền vào hợp đồng)</h4><p class="mut">Chỉ cần gõ tên. Vào hợp đồng app tự thêm chữ đầu: <i>Số 382/27, đường Nguyễn Thị Minh Khai, phường Bàn Cờ, TP. Hồ Chí Minh</i>.</p>
 <div class="gform">
 <label>Số nhà<input id="hnSo" value="${esc(i.soNha)}" placeholder="VD: 382/27" ${cai ? '' : 'disabled'}></label>
-<label>Đường<input id="hnDuong" value="${esc(i.duong)}" placeholder="VD: Nguyễn Thị Minh Khai" ${cai ? '' : 'disabled'}></label>
-<label>Phường<input id="hnPhuong" value="${esc(i.phuong)}" placeholder="VD: Phường Bàn Cờ" ${cai ? '' : 'disabled'}></label>
-<label>Thành phố<input id="hnTp" value="${esc(i.tp)}" placeholder="VD: TP. Hồ Chí Minh" ${cai ? '' : 'disabled'}></label>
+<label>Đường<input id="hnDuong" value="${esc(i.duong)}" placeholder="Chỉ gõ tên, VD: Nguyễn Thị Minh Khai" ${cai ? '' : 'disabled'}></label>
+<label>Phường<input id="hnPhuong" value="${esc(i.phuong)}" placeholder="Chỉ gõ tên, VD: Bàn Cờ" ${cai ? '' : 'disabled'}></label>
+<label>Thành phố<input id="hnTp" value="${esc(i.tp)}" placeholder="Chỉ gõ tên, VD: Hồ Chí Minh" ${cai ? '' : 'disabled'}></label>
 </div>
 <h4 class="gsec">Giá dịch vụ (Điều 6) và nội thất bàn giao (Điều 7)</h4>
 <div class="gform">
@@ -2588,6 +2655,10 @@ ${cai ? '<div class="btns" style="justify-content:flex-start"><button class="pri
 ${tplRow(d.chung, '📑 Mẫu chung (mọi nhà)', 'chung', own)}
 ${tplRow(d.rieng, '🏠 Mẫu riêng của ' + esc(S.house), 'rieng', cai)}
 <p class="mut">Đang dùng: <b>${d.rieng ? 'mẫu riêng của nhà này' : d.chung ? 'mẫu chung' : 'chưa có mẫu'}</b>. Nhà nào có mẫu riêng thì dùng mẫu riêng, không thì dùng mẫu chung.</p>
+<h4 class="gsec">File Word phụ lục gia hạn</h4>
+${tplRow(d.plChung, '📑 Phụ lục chung (mọi nhà)', 'plchung', own)}
+${tplRow(d.plRieng, '🏠 Phụ lục riêng của ' + esc(S.house), 'plrieng', cai)}
+<p class="mut">Đang dùng: <b>${d.plRieng ? 'phụ lục riêng của nhà này' : d.plChung ? 'phụ lục chung' : 'chưa có mẫu'}</b>. Dùng khi bấm ⏩ Gia hạn hoặc 📑 Tạo phụ lục gia hạn.</p>
 <details class="hdhelp"><summary><b>Cách soạn mẫu: các ô app tự điền</b></summary>
 <p class="mut">Trong file Word, chỗ nào cần điền thì gõ tên ô trong ngoặc nhọn, VD <code>{Tên khách}</code>, <code>{Phòng}</code>, <code>{Giá thuê}</code>. Thông tin nào trống thì app để dấu ……… cho bạn viết tay.</p>
 <table class="simple">${HD_FIELDS.map(f => `<tr><td><code>{${esc(f[0])}}</code></td><td class="mut">${esc(f[1])}</td></tr>`).join('')}</table>
@@ -2606,17 +2677,20 @@ inp.onchange = async () => {
 const f = inp.files[0]; if (!f) return;
 if (!/\.docx$/i.test(f.name)) return toast('Chọn file Word .docx (file .doc cũ: mở bằng Word rồi Lưu thành .docx)');
 showBusy('Đang tải mẫu lên…');
-try { await call('luuMau', {house: x.dataset.tup === 'chung' ? '' : S.house, viewHouse: S.house, name: f.name, data: await fileB64(f)}); hideBusy(); toast('Đã lưu hợp đồng mẫu'); openHopDongMau(); }
+const w = x.dataset.tup;
+try { await call('luuMau', {house: w.slice(-5) === 'chung' ? '' : S.house, type: w.indexOf('pl') === 0 ? 'pl' : '', viewHouse: S.house, name: f.name, data: await fileB64(f)}); hideBusy(); toast('Đã lưu file mẫu'); openHopDongMau(); }
 catch (e) { hideBusy(); toast(String(e.message || e)); }
 };
 inp.click();
 });
 b.querySelectorAll('[data-trm]').forEach(x => x.onclick = async () => {
-if (!confirm('Bỏ hợp đồng mẫu này? (file vào Thùng rác Google Drive)')) return;
-try { await call('xoaMau', {house: x.dataset.trm === 'chung' ? '' : S.house, viewHouse: S.house}); toast('Đã bỏ mẫu'); openHopDongMau(); } catch (e) { toast(String(e.message || e)); }
+if (!confirm('Bỏ file mẫu này? (file vào Thùng rác Google Drive)')) return;
+const w = x.dataset.trm;
+try { await call('xoaMau', {house: w.slice(-5) === 'chung' ? '' : S.house, type: w.indexOf('pl') === 0 ? 'pl' : '', viewHouse: S.house}); toast('Đã bỏ mẫu'); openHopDongMau(); } catch (e) { toast(String(e.message || e)); }
 });
 b.querySelectorAll('[data-tdl]').forEach(x => x.onclick = async () => {
-try { const m = await call('layMau', {house: S.house, which: x.dataset.tdl}); saveBlob(b64Blob(m.data, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), m.name); }
+const w = x.dataset.tdl;
+try { const m = await call('layMau', {house: S.house, which: w.slice(-5) === 'chung' ? 'chung' : 'rieng', type: w.indexOf('pl') === 0 ? 'pl' : ''}); saveBlob(b64Blob(m.data, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), m.name); }
 catch (e) { toast(String(e.message || e)); }
 });
 });
