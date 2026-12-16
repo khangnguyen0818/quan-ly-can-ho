@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612161650"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612161657"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -398,6 +398,9 @@ button.sm{padding:3px 10px;font-size:12px}
 .hdhelp{margin-top:12px}.hdhelp summary{cursor:pointer;padding:6px 0}.hdhelp code{white-space:nowrap}
 .gmem{background:#181818;border-radius:10px;padding:10px 12px;margin:8px 0}.gmem .gmrm{margin-top:8px}
 .gimg{max-width:100%;max-height:70vh;display:block;margin:8px auto;border-radius:8px}
+.gview{width:100%;height:70vh;border:0;border-radius:8px;background:#fff;display:block;margin:8px 0}
+.gdocx{overflow:auto;color:#000;background:#e8e8e8}.gdocx .mut,.gdocx p{color:#333;padding:12px}
+#modalBox:has(.gview){max-width:min(980px,96vw)}
 @media (max-width:700px){
 .gform,.gdet{grid-template-columns:1fr}
 .gcard{padding:10px;gap:10px}.groom{min-width:48px;height:48px;font-size:13px}
@@ -440,7 +443,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-f</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-h</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -2328,8 +2331,10 @@ ${edit && g.status === 'di' ? '<div class="btns" style="justify-content:flex-sta
 ${(() => {
 const kindBox = (k, who) => {
 const fs = g.files.filter(f => f.kind === k[0] && (k[0] === 'hopdong' || k[0] === 'phuluc' || (f.who || '') === who));
+const kname = k[1].split(' ').slice(1).join(' ');
+const label = (f, i) => /^image/.test(f.mime) ? 'Ảnh ' + kname + (fs.length > 1 ? ' ' + (i + 1) : '') : shortName(f.name);
 return `<div class="gkind"><div class="gkh"><b>${k[1]}</b>${edit ? `<button class="sm" data-up="${k[0]}" data-who="${esc(who)}">⬆ Tải lên</button>` : ''}</div>
-${fs.map(f => `<div class="gfile"><button class="lnk" data-view="${esc(f.id)}">${/^image/.test(f.mime) ? '🖼' : '📄'} ${esc(f.name)}</button><span class="mut">${esc(f.at)}${f.by ? ' · ' + esc(f.by) : ''}</span>${edit ? `<button class="sm danger" data-rmf="${esc(f.id)}">✕</button>` : ''}</div>`).join('') || '<div class="mut">Chưa có</div>'}</div>`;
+${fs.map((f, i) => `<div class="gfile"><button class="lnk" data-view="${esc(f.id)}" data-label="${esc(label(f, i))}" title="${esc(f.name)}">${/^image/.test(f.mime) ? '🖼' : '📄'} ${esc(label(f, i))}</button><span class="mut">${esc(f.at)}${f.by ? ' · ' + esc(f.by) : ''}</span>${edit ? `<button class="sm danger" data-rmf="${esc(f.id)}">✕</button>` : ''}</div>`).join('') || '<div class="mut">Chưa có</div>'}</div>`;
 };
 const mem = g.members || [];
 const people = [{id: '', name: g.name, rel: 'Người thuê chính'}].concat(mem.map(m => ({id: m.id, name: m.name, rel: m.relation || 'Người ở cùng',
@@ -2356,7 +2361,7 @@ if (!confirm('Xóa hồ sơ ' + g.room + ' ' + g.name + '? Các file giấy tờ
 try { await call('khachXoa', {id: g.id}); G.list = G.list.filter(x => x.id !== g.id); syncNhac(); closeModal(); renderGuests(); toast('Đã xóa hồ sơ'); } catch (e) { toast(String(e.message || e)); }
 });
 b.querySelectorAll('[data-up]').forEach(x => x.onclick = () => uploadGuestFiles(g.id, x.dataset.up, x.dataset.who || ''));
-b.querySelectorAll('[data-view]').forEach(x => x.onclick = () => viewGuestFile(g.id, x.dataset.view));
+b.querySelectorAll('[data-view]').forEach(x => x.onclick = () => viewGuestFile(g.id, x.dataset.view, x.dataset.label));
 b.querySelectorAll('[data-rmf]').forEach(x => x.onclick = async () => { if (!confirm('Xóa file này? (vào Thùng rác Google Drive)')) return; await gCall('khachXoaFile', {id: g.id, fileId: x.dataset.rmf}, 'Đã xóa file'); });
 });
 }
@@ -2728,15 +2733,39 @@ openGuest(id); toast('Đã tải lên ' + files.length + ' file');
 inp.click();
 }
 function b64Blob(b64, mime) { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: mime}); }
-async function viewGuestFile(id, fileId) {
+function shortName(s) { s = String(s || ''); return s.length <= 48 ? s : s.slice(0, 34) + '…' + s.slice(-12); }
+async function viewGuestFile(id, fileId, label) {
 toast('Đang mở file…');
 let r;
 try { r = await call('khachXemFile', {id, fileId}); } catch (e) { return toast(String(e.message || e)); }
 const url = URL.createObjectURL(b64Blob(r.data, r.mime || 'application/octet-stream'));
-const img = String(r.mime || '').indexOf('image/') === 0;
-modal(`<h3>${img ? '🖼' : '📄'} ${esc(r.name)}</h3>
-${img ? `<img src="${url}" class="gimg" alt="">` : `<p>File ${esc(r.name)} đã sẵn sàng. Bấm tải về để mở bằng Word / trình xem PDF.</p>`}
+const mime = String(r.mime || ''), low = String(r.name || '').toLowerCase();
+const img = mime.indexOf('image/') === 0, pdf = mime === 'application/pdf' || low.slice(-4) === '.pdf', docx = low.slice(-5) === '.docx';
+const body = img ? `<img src="${url}" class="gimg" alt="">`
+: pdf ? `<iframe src="${url}" class="gview" title="PDF"></iframe><p class="mut">Điện thoại không hiện được PDF thì bấm ⬇ Tải về.</p>`
+: docx ? '<div id="docxView" class="gview gdocx"><p class="mut">Đang mở file Word…</p></div>'
+: `<p>File ${esc(r.name)} không xem trước được trong app (file Word cũ .doc hoặc loại khác). Bấm tải về để mở bằng Word.</p>`;
+modal(`<h3 title="${esc(r.name)}">${img ? '🖼' : '📄'} ${esc(label || shortName(r.name))}</h3>${body}
 <div class="btns"><button onclick="openGuest('${esc(id)}')">← Quay lại</button><a href="${url}" download="${esc(r.name)}" target="_self"><button class="pri" type="button">⬇ Tải về</button></a></div>`);
+if (docx) {
+try {
+await loadZipLib(); await loadDocxView();
+const box = $('#docxView'); if (!box) return;
+box.innerHTML = '';
+await window.docx.renderAsync(b64Blob(r.data, mime), box, null, {inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true});
+const sec = box.querySelector('section'), wr = box.querySelector('.docx-wrapper');
+if (sec && wr) { const z = Math.min(1, (box.clientWidth - 24) / (sec.offsetWidth + 40)); if (z < 1) wr.style.zoom = z; }
+} catch (e) { const box = $('#docxView'); if (box) box.innerHTML = '<p>Không xem trước được file này. Bấm ⬇ Tải về để mở bằng Word.</p>'; }
+}
+}
+function loadDocxView() {
+if (window.docx && window.docx.renderAsync) return Promise.resolve();
+return new Promise((res, rej) => {
+const s = document.createElement('script');
+s.src = 'https:' + '/' + '/' + 'cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js';
+s.onload = res; s.onerror = () => rej(new Error('Không tải được công cụ xem file Word'));
+document.head.appendChild(s);
+});
 }
 
 function showLogin(msg) {
