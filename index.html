@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<script src="config.js?v=202612161731"></script><title>Quản lý căn hộ</title>
+<script src="config.js?v=202612171632"></script><title>Quản lý căn hộ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
@@ -397,6 +397,13 @@ button.sm{padding:3px 10px;font-size:12px}
 .gperson .gkind{padding:6px 0}
 .hdhelp{margin-top:12px}.hdhelp summary{cursor:pointer;padding:6px 0}.hdhelp code{white-space:nowrap}
 .gmem{background:#181818;border-radius:10px;padding:10px 12px;margin:8px 0}.gmem .gmrm{margin-top:8px}
+td.ck.part{background:rgba(240,135,79,.12)}.ck-part{display:block;color:#f0874f;font-size:10.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pay-sum{width:100%;margin:6px 0}.pay-sum td{padding:6px 4px}.pay-sum .r{text-align:right}.pay-sum .good{color:var(--green)}.pay-sum .bad{color:#ff6b66}
+.pay-row{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}.pay-row span{flex:1;color:var(--mut);font-size:13px}
+.pay-in{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:13px}.pay-in input{font-size:18px;padding:9px 10px}
+.ck-sub{color:var(--mut);font-size:11px;white-space:nowrap}.ck-grp{display:block;color:var(--mut);font-size:10px;white-space:nowrap}
+.pp-dots{display:flex;justify-content:center;gap:14px;margin:10px 0 4px}.pp-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mut)}.pp-dots i.on{background:var(--acc);border-color:var(--acc)}
+.pp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:8px auto 0}.pp-pad button{font-size:24px;font-weight:600;padding:14px 0;border-radius:12px}.pp-pad .pp-fn{font-size:16px;color:var(--mut)}
 .gimg{max-width:100%;max-height:70vh;display:block;margin:8px auto;border-radius:8px}
 .gview{width:100%;height:70vh;border:0;border-radius:8px;background:#fff;display:block;margin:8px 0}
 .gdocx{overflow:auto;color:#000;background:#e8e8e8}.gdocx .mut,.gdocx p{color:#333;padding:12px}
@@ -447,7 +454,7 @@ nav.tabs button{font-size:10px}
 <header class="top">
 <div class="bar">
 <div class="logo" data-ico="home"></div>
-<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 16/12-k</span></span></div>
+<div class="brand"><b id="brandName">Quản lý căn hộ</b><span><span id="brandSub">Quản lý thu chi căn hộ</span> · <span class="ver">bản 17/12-b</span></span></div>
 <div class="hgrp">
 <select id="houseSel" title="Chọn nhà"></select>
 <button class="need-owner" onclick="openAddHouse()" title="Thêm nhà mới">+ Nhà</button>
@@ -821,9 +828,10 @@ const p = payload(force);
 S.dirty = false;
 try {
 const r = await api('apiLuuThang', p);
-if (r && r.conflict) { S.dirty = true; saving = false; again = false; setStatus('dirty'); return showConflict(r.by); }
+if (r && r.conflict) { delete MC[mcKey(p.house, p.month)]; S.dirty = true; saving = false; again = false; setStatus('dirty'); return showConflict(r.by); }
 if (!r || r.error) throw new Error(r ? r.error : 'Không rõ lỗi');
 S.version = r.version; S.isNew = false;
+if (S.house === p.house && S.month === p.month) mcPut(mcSnap()); else delete MC[mcKey(p.house, p.month)];
 if (!monthsOf(S.house).includes(S.month)) { S.list.push({house: S.house, month: S.month}); renderMonths(); }
 setStatus(S.dirty ? 'dirty' : 'saved');
 } catch (e) {
@@ -904,20 +912,43 @@ const pre = PRE, sh = pre ? pre.house : lsGet('chdv_house');
 await openHouse(hs.includes(sh) ? sh : hs[0], pre ? pre.month : lsGet('chdv_month'));
 showBusy(false);
 renderNhac();
+setTimeout(prefetchHouses, 1500);
 }
 async function openHouse(h, preferMonth) {
 const ms = monthsOf(h);
 if (!ms.length) return showWelcome();
 await loadMonth(h, ms.includes(preferMonth) ? preferMonth : ms[ms.length - 1]);
 }
+const MC = {};
+const mcKey = (h, m) => h + '|' + m;
+const mcPut = d => { if (d && d.house && d.month) MC[mcKey(d.house, d.month)] = JSON.stringify(d); };
+const mcGet = (h, m) => { const s = MC[mcKey(h, m)]; return s ? JSON.parse(s) : null; };
+const mcSnap = () => ({house: S.house, month: S.month, columns: S.columns, params: S.params, rooms: S.rooms, expenses: S.expenses, incomes: S.incomes, bank: S.bank, version: S.version, perm: S.perm});
+async function prefetchHouses() {
+for (const h of housesOf()) {
+if (h === S.house) continue;
+const ms = monthsOf(h); if (!ms.length) continue;
+const m = ms.includes(S.month) ? S.month : ms[ms.length - 1];
+if (MC[mcKey(h, m)]) continue;
+try { mcPut(await api('apiTaiThang', h, m)); } catch (e) { return; }
+}
+}
 async function loadMonth(h, m, quiet) {
 if (!quiet) setStatus('loading');
-let d;
-if (PRE && PRE.house === h && PRE.month === m) { d = PRE; PRE = null; }
-else { PRE = null; try { d = await api('apiTaiThang', h, m); } catch (e) { setStatus('error', String(e.message || e)); return; } }
+let d, cached = false;
+if (PRE && PRE.house === h && PRE.month === m) { d = PRE; PRE = null; mcPut(d); d = mcGet(h, m); }
+else if (!quiet && MC[mcKey(h, m)]) { d = mcGet(h, m); cached = true; }
+else { PRE = null; try { d = await api('apiTaiThang', h, m); } catch (e) { setStatus('error', String(e.message || e)); return; } if (d) { mcPut(d); d = mcGet(h, m); } }
 if (!d) { toast('Không tìm thấy ' + h + ' – ' + mLabel(m)); return; }
+if (cached) setTimeout(async () => {
+try {
+const v = await api('apiPhienBan', h, m);
+if (v != null && v !== d.version && S.house === h && S.month === m && !S.dirty && !saving) { delete MC[mcKey(h, m)]; await loadMonth(h, m, true); toast('Đã cập nhật dữ liệu mới nhất'); }
+} catch (e) {}
+}, 50);
 Object.assign(S, {house: h, month: m, columns: d.columns || [], params: d.params || [], rooms: d.rooms || [], expenses: d.expenses || [], incomes: d.incomes || [], version: d.version, isNew: false, dirty: false, perm: d.perm || null});
 S.bank = d.bank && typeof d.bank === 'object' ? d.bank : {};
+TG = null;
 S.params.forEach(p => p.value = parseNum(p.value) === '' ? 0 : parseNum(p.value));
 S.rooms.forEach(r => { if (!Array.isArray(r._ovr)) r._ovr = []; });
 applyPerms();
@@ -959,7 +990,7 @@ const pc = S.columns.find(c => c.type === 'check');
 if (!pc || !can('tick')) { skip++; continue; }
 const hasTotal = S.columns.some(c => c.key === 'TONG_THU');
 let n = 0;
-S.rooms.forEach(r => { if (!r[pc.key] && (!hasTotal || num(r.TONG_THU) > 0)) { r[pc.key] = true; n++; } });
+S.rooms.forEach(r => { if (!payFull(r[pc.key]) && (!hasTotal || num(r.TONG_THU) > 0)) { r[pc.key] = r[pc.key] ? payEncode(true, payParts(r[pc.key])) : true; n++; } });
 if (n) { S.dirty = true; await save(); await flush(); if (S.dirty) throw new Error('Không lưu được ' + h + ' – ' + mLabel(m)); months++; rooms += n; }
 }
 } catch (e) { hideBusy(); toast(String(e.message || e)); }
@@ -1045,7 +1076,7 @@ const row = first + ri;
 cols.forEach((c, ci) => {
 const v = r[c.key], has = v !== '' && v != null;
 if (c.type === 'text') { if (has) put(row - 1, ci, {t: 's', v: String(v)}); }
-else if (c.type === 'check') { if (v) put(row - 1, ci, {t: 's', v: v === true ? '✓' : String(v)}); }
+else if (c.type === 'check') { if (v) put(row - 1, ci, {t: 's', v: v === true ? '✓' : payFull(v) ? '✓ ' + payStampOf(v) : 'Đã trả ' + fmt(payPaid(v))}); }
 else if (c.type === 'formula' && !(r._ovr || []).includes(c.key)) put(row - 1, ci, {t: 'n', v: num(v), f: toXl(c.formula, row), z: nf});
 else if (has) put(row - 1, ci, {t: 'n', v: num(v), z: nf});
 });
@@ -1356,9 +1387,9 @@ $('#groupList').innerHTML = [...new Set(S.columns.map(c => c.group).filter(Boole
 function updateKpis() {
 if (!S.month) return;
 const t = totals(), pc = S.columns.find(c => c.type === 'check');
-const due = S.rooms.filter(r => num(r.TONG_THU) > 0), sumOf = a => a.reduce((s, r) => s + num(r.TONG_THU), 0);
-const paid = pc ? due.filter(r => r[pc.key]) : [], unpaid = pc ? due.filter(r => !r[pc.key]) : [];
-const dueSum = sumOf(due), paidSum = sumOf(paid), unpaidSum = sumOf(unpaid), pct = dueSum ? Math.round(paidSum * 100 / dueSum) : 0;
+const units = payUnits().filter(x => x.due > 0);
+const paid = units.filter(x => x.full), unpaid = units.filter(x => !x.full), part = unpaid.filter(x => x.paid > 0);
+const dueSum = units.reduce((s, x) => s + x.due, 0), paidSum = units.reduce((s, x) => s + x.paid, 0), unpaidSum = dueSum - paidSum, pct = dueSum ? Math.round(paidSum * 100 / dueSum) : 0;
 const card = (k, c, eb, v, s, o = {}) => `<div class="kpi" ${o.title ? `title="${esc(o.title)}"` : ''}>${ico(k, c)}<div class="eb">${eb}</div><div class="v ${o.cls || ''}">${v}</div><div class="s">${s}</div>${o.meter != null ? `<div class="meter"><i style="width:${o.meter}%"></i></div>` : ''}</div>`;
 const tile = (qa, k, c, label, badge) => `<button data-qa="${qa}">${ico(k, c)}${badge ? `<span class="badge">${badge}</span>` : ''}<span>${label}</span></button>`;
 const ml = Number(S.month.slice(5)) + '/' + S.month.slice(0, 4), seeRooms = can('phong') && pc;
@@ -1369,8 +1400,8 @@ seeRooms ? 'Đã thu ' + fmt(paidSum) + ' · ' + pct + '% tiền phòng' : S.roo
 (can('chi') ? card('wallet', 'var(--info)', 'Chi phí', fmt(t.chi), S.expenses.length + ' khoản chi') : '') +
 (can('ln') ? card('chart', 'var(--green)', 'Lợi nhuận', fmt(t.ln), 'Tổng thu − chi phí', {cls: t.ln < 0 ? 'bad' : ''}) : '') +
 (seeRooms ? card('alert', 'var(--red)', 'Chưa thanh toán', unpaid.length ? fmt(unpaidSum) : 'Đã thu đủ ✓',
-unpaid.length ? unpaid.length + ' phòng chưa tick ĐÃ TT' : paid.length + ' phòng đã thanh toán',
-{cls: unpaid.length ? 'bad' : 'good', title: unpaid.map(r => r.SO_PHONG).join(', ')}) : '') +
+unpaid.length ? unpaid.length + ' phòng chưa trả đủ' + (part.length ? ' (' + part.length + ' trả một phần)' : '') : paid.length + ' phòng đã thanh toán',
+{cls: unpaid.length ? 'bad' : 'good', title: unpaid.map(x => x.name + (x.paid ? ': thiếu ' + fmt(x.due - x.paid) : '')).join(', ')}) : '') +
 `<div class="menu">${can('phieu') ? tile('rc', 'receipt', 'var(--acc)', 'Phiếu thu') : ''}${seeRooms ? tile('unpaid', 'wallet', 'var(--warn)', 'Chưa thanh toán', unpaid.length) : can('caidat') ? tile('excel', 'download', 'var(--warn)', 'Xuất Excel') : ''}${can('phong_sua') ? tile('add', 'plus', 'var(--green)', 'Thêm phòng') : ''}${can('thang') ? tile('month', 'calendar', 'var(--info)', 'Tháng mới') : ''}</div>`;
 }
 $('#kpis').addEventListener('click', e => {
@@ -1385,7 +1416,7 @@ const pc = S.columns.find(c => c.type === 'check'); if (!pc) return;
 goTab('rooms');
 const th = document.querySelector('#roomsTable th[data-col="' + pc.key + '"]');
 if (th) th.scrollIntoView({block: 'nearest', inline: 'center'});
-const list = S.rooms.filter(r => !r[pc.key] && num(r.TONG_THU) > 0).map(r => r.SO_PHONG);
+const list = payUnits().filter(x => x.due > 0 && !x.full).map(x => x.name + (x.paid ? ' (thiếu ' + fmt(x.due - x.paid) + ')' : ''));
 toast(list.length ? 'Chưa thanh toán: ' + list.join(', ') : 'Đã thu đủ');
 }
 });
@@ -1401,26 +1432,127 @@ const all = parts.join('');
 if (all.length >= 4) return all.slice(0, 4);
 return parts[0] + '0'.repeat(4 - all.length) + parts.slice(1).join('');
 }
-const PW_MAC_DINH = '1122';
-const paidPw = () => String((S.bank && S.bank.mk_tt) || PW_MAC_DINH);
+const PW_MAC_DINH = '0000';
+const paidPw = () => PW_MAC_DINH;
 const paidStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return '✓ ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ' ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); };
-const paidInfo = v => v === true ? 'Đã thanh toán' : 'Đã thanh toán lúc ' + String(v || '').replace('✓ ', '');
+const payParts = v => { const s = typeof v === 'string' ? v : '', k = s.indexOf('½'); if (k < 0) return [];
+return s.slice(k + 1).split(';').map(x => x.trim().split(' ')).filter(a => num(a[0]) > 0).map(a => ({amt: num(a[0]), at: (a[1] || '') + (a[2] ? ' ' + a[2] : '')})); };
+const payFull = v => v === true || (typeof v === 'string' && v.trim() !== '' && v.trim()[0] !== '½');
+const payPaid = v => payParts(v).reduce((s, x) => s + x.amt, 0);
+const payStampOf = v => { if (v === true) return ''; const s = String(v || ''), k = s.indexOf('½'); return (k < 0 ? s : s.slice(0, k)).replace('✓', '').trim(); };
+const payNow = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+const payEncode = (full, parts) => { const ps = parts.length ? '½ ' + parts.map(x => x.amt + ' ' + x.at).join('; ') : ''; return full ? (paidStamp() + (ps ? ' ' + ps : '')) : ps; };
+const paidInfo = v => v === true ? 'Đã thanh toán' : payFull(v) ? 'Đã thanh toán lúc ' + payStampOf(v) + (payParts(v).length ? ' (' + payParts(v).length + ' lần)' : '') : payParts(v).length ? 'Đã trả ' + fmt(payPaid(v)) + ' (' + payParts(v).length + ' lần)' : '';
+function payUnits() {
+const pc = S.columns.find(c => c.type === 'check'); if (!pc) return [];
+const seen = new Set(), out = [];
+S.rooms.forEach((r, i) => {
+if (seen.has(i)) return;
+const g = tgOf(i), idx = g ? g.idx : [i]; idx.forEach(j => seen.add(j));
+const lead = g ? g.lead : i, v = S.rooms[lead][pc.key], due = idx.reduce((s, j) => s + num(S.rooms[j].TONG_THU), 0);
+const full = payFull(v), paid = full ? due : Math.min(due, payPaid(v));
+out.push({idx, lead, name: g ? g.name : roomName(r, i), due, paid, full});
+});
+return out;
+}
 function askPaidPw(msg, onOk) {
+const L = paidPw().length;
 modal(`<h3>🔒 Nhập mật khẩu</h3><p>${msg}</p>
-<label>Mật khẩu (${paidPw().length} số)<input id="ppIn" type="tel" inputmode="numeric" autocomplete="off"></label>
-<div class="err" id="ppErr"></div>
-<div class="btns"><button onclick="closeModal()">Hủy</button><button class="pri" id="ppOk">Xác nhận</button></div>`, b => {
-const inp = b.querySelector('#ppIn');
-const go = () => {
-if (inp.value.trim() !== paidPw()) { b.querySelector('#ppErr').textContent = 'Sai mật khẩu'; inp.select(); return; }
-closeModal(); onOk();
+<div class="pp-dots" id="ppDots">${'<i></i>'.repeat(L)}</div>
+<div class="err" id="ppErr" style="text-align:center"></div>
+<div class="pp-pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'del'].map(k => k === 'x' ? '<button type="button" data-pp="x" class="pp-fn">Hủy</button>' : k === 'del' ? '<button type="button" data-pp="del" class="pp-fn">⌫</button>' : `<button type="button" data-pp="${k}">${k}</button>`).join('')}</div>`, b => {
+let v = '';
+const dots = b.querySelectorAll('#ppDots i'), err = b.querySelector('#ppErr');
+const show = () => dots.forEach((d, j) => d.classList.toggle('on', j < v.length));
+const press = k => {
+if (k === 'x') { document.removeEventListener('keydown', onKey); return closeModal(); }
+if (k === 'del') v = v.slice(0, -1);
+else if (v.length < L) v += k;
+err.textContent = ''; show();
+if (v.length === L) {
+if (v === paidPw()) { document.removeEventListener('keydown', onKey); closeModal(); onOk(); }
+else { err.textContent = 'Sai mật khẩu, bấm lại'; v = ''; setTimeout(show, 250); }
+}
 };
-b.querySelector('#ppOk').onclick = go;
-inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-setTimeout(() => inp.focus(), 50);
+b.querySelectorAll('[data-pp]').forEach(x => x.onclick = () => press(x.dataset.pp));
+const onKey = e => {
+if ($('#modal').hidden) return document.removeEventListener('keydown', onKey);
+if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
+else if (e.key === 'Backspace') { e.preventDefault(); press('del'); }
+else if (e.key === 'Escape') press('x');
+};
+document.addEventListener('keydown', onKey);
 });
 }
-const ckInner = (r, i, c) => `<input type="checkbox" data-i="${i}" data-k="${c.key}" ${r[c.key] ? 'checked' : ''}>${r[c.key] && r[c.key] !== true ? `<small>${esc(String(r[c.key]).split(' ').pop().slice(0, 5))}</small>` : ''}`;
+let TG = null;
+function tickGroups() {
+const g = receiptGroups(), map = {};
+const add = (name, items) => { if (items.length < 2) return; const grp = {name, idx: items.map(x => x.i), lead: items[0].i}; grp.idx.forEach(i => map[i] = grp); };
+if (g.hl) add(g.hl.name, g.hl.items);
+g.merged.forEach(m => add(m.name, m.items));
+return map;
+}
+const tgOf = i => (TG || (TG = tickGroups()))[i] || null;
+const ckTitle = (r, i, c) => { const g = tgOf(i); if (g && g.lead !== i) return 'Tick chung với ' + g.name + ' (bấm ô tick ở dòng ' + roomName(S.rooms[g.lead], g.lead) + ')'; return r[c.key] ? paidInfo(r[c.key]) : 'Bấm khi khách chuyển khoản: trả đủ hoặc trả một phần (cần mật khẩu)'; };
+const ckCell = (r, i, c) => { const g = tgOf(i); return g && g.lead !== i ? `<small class="ck-sub">↳ ${esc(g.name)}</small>` : ckInner(r, i, c) + (g ? `<small class="ck-grp">${esc(g.name)} · ${g.idx.length} phòng</small>` : ''); };
+const ckInner = (r, i, c) => {
+const v = r[c.key], full = payFull(v), parts = payParts(v);
+let tag = '';
+if (full && v !== true) tag = `<small>${esc(payStampOf(v).split(' ').pop().slice(0, 5))}</small>`;
+else if (!full && parts.length) {
+const g = tgOf(i), due = (g ? g.idx : [i]).reduce((s, j) => s + num(S.rooms[j].TONG_THU), 0), left = Math.max(0, due - payPaid(v));
+tag = `<small class="ck-part" data-i="${i}" data-k="${c.key}">Thiếu ${esc(fmt(left))}</small>`;
+}
+return `<input type="checkbox" data-i="${i}" data-k="${c.key}" ${full ? 'checked' : ''}>${tag}`;
+};
+function setPay(i, c, val) {
+const g = tgOf(i), idx = g ? g.idx : [i];
+idx.forEach(j => {
+S.rooms[j][c.key] = val;
+const td = $('#roomsTable') && $('#roomsTable').querySelector('td[data-ck="' + j + '"]'); if (!td) return;
+td.classList.toggle('on', payFull(val)); td.classList.toggle('part', !payFull(val) && !!val);
+td.title = ckTitle(S.rooms[j], j, c); td.innerHTML = ckCell(S.rooms[j], j, c);
+});
+refreshTotals(); markDirty();
+}
+function openPay(i, c) {
+const r = S.rooms[i], g = tgOf(i), idx = g ? g.idx : [i], lead = g ? g.lead : i, v = S.rooms[lead][c.key];
+const label = g ? g.name + ' (' + idx.length + ' phòng)' : roomName(r, i) + (r.TEN_KHACH ? ' – ' + r.TEN_KHACH : '');
+const due = idx.reduce((s, j) => s + num(S.rooms[j].TONG_THU), 0), full = payFull(v), parts = payParts(v), paid = payPaid(v), left = Math.max(0, due - paid);
+const who = '<b>' + esc(label) + '</b>' + (due ? ' · ' + fmt(due) + ' đ' : '');
+modal(`<h3>💰 Thanh toán – ${esc(label)}</h3>
+${g ? `<p class="mut">${idx.map(j => esc(roomName(S.rooms[j], j))).join(', ')}</p>` : ''}
+<table class="simple pay-sum"><tr><td>Phải thu</td><td class="r"><b>${fmt(due)}</b></td></tr>
+${parts.length ? `<tr><td>Đã trả (${parts.length} lần)</td><td class="r">${fmt(paid)}</td></tr>` : ''}
+<tr><td>${full ? 'Trạng thái' : 'Còn thiếu'}</td><td class="r"><b class="${full ? 'good' : 'bad'}">${full ? '✓ Đã trả đủ' + (payStampOf(v) ? ' lúc ' + esc(payStampOf(v)) : '') : fmt(left)}</b></td></tr></table>
+${parts.length ? `<h4 class="gsec">Các lần trả</h4>${parts.map((x, j) => `<div class="pay-row"><span>${esc(x.at)}</span><b>${fmt(x.amt)}</b>${can('tick') ? `<button class="sm danger" data-pdel="${j}" title="Xóa lần trả này">✕</button>` : ''}</div>`).join('')}` : ''}
+${full ? '' : `<label class="pay-in">Số tiền khách vừa trả<input id="payAmt" inputmode="numeric" placeholder="VD: 2.000.000" autocomplete="off"></label>`}
+<div class="btns"><button onclick="closeModal()">Đóng</button>
+${v ? '<button class="danger" id="payClr">Bỏ đánh dấu</button>' : ''}
+${full ? '' : `<button id="payPart">Ghi trả một phần</button><button class="pri" id="payFull">✅ Đã trả đủ${parts.length ? '' : ' ' + fmt(due)}</button>`}</div>`, b => {
+const on = (s, f) => { const x = b.querySelector(s); if (x) x.onclick = f; };
+const amt = b.querySelector('#payAmt');
+if (amt) amt.oninput = () => { const d = amt.value.replace(/[^0-9]/g, ''); amt.value = d ? fmt(+d) : ''; };
+on('#payFull', () => askPaidPw('Xác nhận <b>đã trả đủ</b>: ' + who, () => {
+setPay(i, c, payEncode(true, parts)); toast('Đã đánh dấu ' + label + ' đã trả đủ');
+}));
+on('#payPart', () => {
+const a = num(amt.value.replace(/[^0-9]/g, ''));
+if (!(a > 0)) { toast('Nhập số tiền khách vừa trả'); amt.focus(); return; }
+const np = parts.concat([{amt: a, at: payNow()}]), tot = np.reduce((s, x) => s + x.amt, 0), done = due > 0 && tot >= due;
+askPaidPw('Ghi <b>' + fmt(a) + ' đ</b> cho ' + who + (done ? '<br>Đủ tiền → tự chuyển thành <b>đã trả đủ</b>.' : '<br>Còn thiếu <b>' + fmt(due - tot) + ' đ</b>.'), () => {
+setPay(i, c, payEncode(done, np)); toast(done ? label + ': đã trả đủ' : label + ': còn thiếu ' + fmt(due - tot));
+});
+});
+b.querySelectorAll('[data-pdel]').forEach(x => x.onclick = () => {
+const j = +x.dataset.pdel, np = parts.filter((_, k) => k !== j);
+askPaidPw('Xóa lần trả <b>' + fmt(parts[j].amt) + ' đ</b> (' + esc(parts[j].at) + ') của ' + who, () => {
+setPay(i, c, payEncode(full && !np.length ? true : full, np)); toast('Đã xóa lần trả');
+});
+});
+on('#payClr', () => askPaidPw('Bỏ đánh dấu và xóa hết các lần trả của ' + who, () => { setPay(i, c, ''); toast('Đã bỏ đánh dấu ' + label); }));
+});
+}
 function thCol(c, i, rowspan) {
 const f = c.type === 'formula', ck = c.type === 'check';
 return `<th ${rowspan ? 'rowspan="2"' : ''} class="${i === 0 ? 'sl1' : ''}" data-col="${c.key}" title="${f ? '= ' + esc(c.formula) + ' (bấm để sửa)' : 'Bấm để điền cả cột'}">${esc(c.label)}${f ? '<small>ƒ</small>' : ''}${ck ? `<div class="mkpw">MK: ${esc(paidPw())}</div>` : ''}</th>`;
@@ -1429,12 +1561,13 @@ function cellHTML(r, i, c, ci) {
 const w = `style="width:${c.w || defW(c)}px"`, cls = ci === 0 ? 'sl1' : '';
 const ro = can('phong_sua') ? '' : 'readonly';
 if (c.type === 'text') return `<td class="${cls}"><input class="t" ${w} ${ro} data-i="${i}" data-k="${c.key}" value="${esc(r[c.key])}"></td>`;
-if (c.type === 'check') return `<td class="${cls} ck ${r[c.key] ? 'on' : ''}" ${w} title="${esc(r[c.key] ? paidInfo(r[c.key]) : 'Bấm khi khách đã chuyển khoản (cần mật khẩu)')}">${ckInner(r, i, c)}</td>`;
+if (c.type === 'check') return `<td class="${cls} ck ${payFull(r[c.key]) ? 'on' : r[c.key] ? 'part' : ''}" data-ck="${i}" ${w} title="${esc(ckTitle(r, i, c))}">${ckCell(r, i, c)}</td>`;
 const f = c.type === 'formula', ovr = f && r._ovr.includes(c.key);
 return `<td class="${cls} ${f ? 'f' : ''} ${ovr ? 'ovr' : ''}"><input class="n" ${w} ${ro} inputmode="decimal" placeholder="${f ? '-' : ''}" data-i="${i}" data-k="${c.key}" value="${fmtCell(r[c.key], c)}"></td>`;
 }
 const rowHl = r => S.columns.some(c => c.hl && String(r[c.key] || '').toLowerCase().includes(String(c.hl).toLowerCase()));
 function renderRooms() {
+TG = null;
 const cols = S.columns;
 let h1 = '<tr><th rowspan="2" class="stt sl0">STT</th>', h2 = '<tr>';
 for (let i = 0; i < cols.length;) {
@@ -1455,7 +1588,7 @@ refreshTotals();
 function refreshTotals() {
 document.querySelectorAll('#roomsTable [data-tot]').forEach(td => {
 const c = colByKey(td.dataset.tot);
-td.textContent = c && c.sum ? fmt(colSum(c.key)) : c && c.type === 'check' ? S.rooms.filter(r => r[c.key]).length + '/' + S.rooms.length : (c && S.columns[0] === c ? S.rooms.length + ' phòng' : '');
+td.textContent = c && c.sum ? fmt(colSum(c.key)) : c && c.type === 'check' ? S.rooms.filter(r => payFull(r[c.key])).length + '/' + S.rooms.length : (c && S.columns[0] === c ? S.rooms.length + ' phòng' : '');
 });
 }
 function refreshRow(i, except) {
@@ -1482,9 +1615,9 @@ el.value = fmtCell(r[el.dataset.k], colByKey(el.dataset.k));
 rt.addEventListener('input', e => {
 const el = e.target; if (!el.dataset.k) return;
 const i = +el.dataset.i, k = el.dataset.k, c = colByKey(k), r = S.rooms[i];
-if (c.type === 'check') { el.checked = !!r[k]; return; }
+if (c.type === 'check') { el.checked = payFull(r[k]); return; }
 if (!can('phong_sua')) return;
-if (c.type === 'text') { r[k] = el.value; el.closest('tr').classList.toggle('hl', rowHl(r)); }
+if (c.type === 'text') { r[k] = el.value; el.closest('tr').classList.toggle('hl', rowHl(r)); TG = null; }
 else {
 const v = parseNum(el.value);
 if (c.type === 'formula') {
@@ -1502,20 +1635,11 @@ const next = rt.querySelector(`input[data-i="${+e.target.dataset.i + 1}"][data-k
 if (next) next.focus(); else e.target.blur();
 });
 rt.addEventListener('click', e => {
-const ckb = e.target.closest('td.ck input');
+const ckb = e.target.closest('td.ck input, td.ck .ck-part');
 if (ckb) {
 e.preventDefault();
 if (!can('tick')) { toast('Bạn chưa được giao quyền tick ĐÃ THANH TOÁN'); return; }
-const i = +ckb.dataset.i, c = colByKey(ckb.dataset.k), r = S.rooms[i], td = ckb.closest('td'), on = !r[c.key];
-const who = '<b>' + esc(roomName(r, i)) + (r.TEN_KHACH ? ' – ' + esc(r.TEN_KHACH) : '') + '</b>' + (num(r.TONG_THU) ? ' · ' + fmt(r.TONG_THU) + ' đ' : '');
-askPaidPw((on ? 'Xác nhận <b>đã thanh toán</b>: ' : 'Bỏ đánh dấu đã thanh toán: ') + who, () => {
-r[c.key] = on ? paidStamp() : '';
-td.classList.toggle('on', on);
-td.title = on ? paidInfo(r[c.key]) : 'Bấm khi khách đã chuyển khoản (cần mật khẩu)';
-td.innerHTML = ckInner(r, i, c);
-refreshTotals(); markDirty();
-toast(on ? 'Đã đánh dấu ' + roomName(r, i) + ' đã thanh toán' : 'Đã bỏ đánh dấu ' + roomName(r, i));
-});
+openPay(+ckb.dataset.i, colByKey(ckb.dataset.k));
 return;
 }
 const rcb = e.target.closest('[data-rc]');
@@ -1590,11 +1714,11 @@ c.formula = inp.value.trim(); computeAll(); renderTab(); markDirty(); closeModal
 const clr = box.querySelector('#bkClr');
 if (clr) clr.onclick = () => { S.rooms.forEach(r => r._ovr = r._ovr.filter(x => x !== c.key)); computeAll(); renderTab(); markDirty(); closeModal(); toast('Đã bỏ ghi đè'); };
 } else if (c.type === 'check') {
-const n = S.rooms.filter(r => r[c.key]).length;
+const n = S.rooms.filter(r => payFull(r[c.key])).length;
 box.innerHTML = `<p>Đang tick <b>${n}/${S.rooms.length}</b> phòng.</p>
 <div class="btns"><button onclick="closeModal()">Đóng</button><button id="bkOff">Bỏ tick tất cả</button><button class="pri" id="bkOn">Tick tất cả</button></div>`;
 const setAll = on => askPaidPw((on ? 'Tick <b>đã thanh toán</b> cho tất cả ' : 'Bỏ tick đã thanh toán của tất cả ') + S.rooms.length + ' phòng', () => {
-S.rooms.forEach(r => r[c.key] = on ? (r[c.key] || paidStamp()) : '');
+S.rooms.forEach(r => r[c.key] = on ? (payFull(r[c.key]) ? r[c.key] : payEncode(true, payParts(r[c.key]))) : '');
 renderTab(); markDirty(); toast(on ? 'Đã tick tất cả' : 'Đã bỏ tick tất cả');
 });
 box.querySelector('#bkOn').onclick = () => setAll(true);
@@ -2178,8 +2302,7 @@ ${chipsHTML()}
 <button class="pri" onclick="openAddCol()">+ Thêm cột</button></div>
 <div class="card"><h3>🗂 Dữ liệu</h3>
 <p class="mut">${ONLINE ? 'Dữ liệu lưu trên Google Sheet. Thêm nhân viên và giao việc: bấm nút 👤 tên bạn ở đầu trang.' : 'Chế độ thử – dữ liệu lưu trên trình duyệt này.'}</p>
-${S.columns.some(c => c.type === 'check') ? `<div class="bar"><label class="mut" style="display:flex;align-items:center;gap:6px">🔒 Mật khẩu tick ĐÃ TT <input data-mk value="${esc((S.bank && S.bank.mk_tt) || '')}" placeholder="${PW_MAC_DINH}" inputmode="numeric" style="width:90px;border:1px solid var(--line);border-radius:6px;padding:5px 7px"></label>
-<span class="mut">Để trống = ${PW_MAC_DINH} (dùng chung mọi nhà). Mật khẩu chỉ để chống chạm nhầm.</span></div>` : ''}
+${S.columns.some(c => c.type === 'check') ? `<div class="bar"><span class="mut">🔒 Mật khẩu tick ĐÃ TT: <b>${PW_MAC_DINH}</b> (chung mọi nhà, chỉ để chống chạm nhầm).</span></div>` : ''}
 ${S.columns.some(c => c.type === 'check') && can('tick') ? '<div class="bar"><button onclick="markOldPaid()">✅ Đánh dấu đã thanh toán các tháng cũ</button></div>' : ''}
 <div class="bar"><button onclick="exportExcel()">📤 Xuất Excel</button><button onclick="flush().then(()=>loadMonth(S.house, S.month))">⟳ Tải lại</button><button class="danger" onclick="deleteMonth()">🗑 Xóa ${mLabel(S.month)}</button></div></div>`;
 }
